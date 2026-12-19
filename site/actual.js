@@ -124,6 +124,7 @@
         container: "live", style: "https://tiles.openfreemap.org/styles/dark", center: [41.705, 27.53], zoom: 11.6,
         attributionControl: { compact: true, customAttribution: "© TomTom" },
       });
+      window.hailArabicLabels && hailArabicLabels(liveMap);
       liveMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
       liveMap.on("load", () => {
         liveMap.addSource("flow", { type: "raster", tiles: [flowUrl()], tileSize: 512 });

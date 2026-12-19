@@ -36,6 +36,7 @@
     $("wi-clock").textContent = `زحمة حائل الآن · ${d.toLocaleTimeString("ar-SA", { hour: "numeric", minute: "2-digit" })}`;
   }
   const empty = { type: "FeatureCollection", features: [] };
+  window.hailArabicLabels && hailArabicLabels(map);
   map.on("load", () => {
     addLive(); pad();
     setInterval(addLive, 120000);

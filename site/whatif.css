@@ -61,7 +61,7 @@ body.wi { margin: 0; background: var(--night); color: var(--ink); overflow: hidd
 .roads li { padding: 0.35rem 0; }
 .roads small { color: var(--ink-2); }
 .fine { font-size: 0.78rem; color: var(--ink-2); margin: 0.8rem 0 0; }
-.credit-mini { position: fixed; z-index: 4; left: 8px; top: calc(max(10px, env(safe-area-inset-top)) + 58px); margin: 0; font-size: 0.68rem; color: rgba(238, 241, 236, 0.75); text-shadow: 0 1px 3px #000; }
+.credit-mini { position: fixed; z-index: 4; left: 8px; top: calc(max(10px, env(safe-area-inset-top)) + 100px); margin: 0; font-size: 0.68rem; color: rgba(238, 241, 236, 0.75); text-shadow: 0 1px 3px #000; }
 .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { bottom: 0; }
 @media (min-width: 900px) {
   .sheet.min { max-height: none; }
