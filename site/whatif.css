@@ -108,3 +108,4 @@ body.wi { margin: 0; background: var(--night); color: var(--ink); overflow: hidd
 .go.flood { background: #2d5f8a; margin-top: 0.6rem; }
 .mk { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 800 0.95rem var(--body); border: 2.5px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
 .mk.a { background: #1d8a52; } .mk.b { background: #8a3a2c; }
+.modes[hidden], .chips[hidden], .points[hidden] { display: none; }

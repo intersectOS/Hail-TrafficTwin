@@ -18,7 +18,7 @@
   };
   const meters = (m) => (m > 3000 ? "أكثر من ٣ كم" : `${ar(m >= 1000 ? Math.round(m / 50) * 50 : Math.round(m / 10) * 10)} متر`);
   const TYPES = { closure: "حادث يغلق الطريق", lane: "حادث يغلق مساراً", motorcade: "إغلاق لموكب", works: "حفريات", rain: "مطر", flood: "سيل وادي الأديرع" };
-  const clockAt = (h, sec) => { const t = h * 3600 + sec, hh = Math.floor(t / 3600) % 24, mm = Math.floor((t % 3600) / 60); return `${hh % 12 || 12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "ص" : "م"}`; };
+  const clockAt = (h, sec) => { const t = h * 3600 + sec, hh = Math.floor(t / 3600) % 24, mm = Math.floor((t % 3600) / 60); return `${ar(hh % 12 || 12)}:${ar(mm).padStart(2, "٠")} ${hh < 12 ? "ص" : "م"}`; };
   const DUR = { 15: "ربع ساعة", 30: "نص ساعة", 60: "ساعة", 120: "ساعتين" };
 
   // ------------------------------------------------------------ map
@@ -489,10 +489,16 @@
     $("mk-aff").textContent = ar(Math.round(roll.aff));
     $("mk-q").textContent = roll.q && roll.q.m > 20 ? meters(roll.q.m) : "لا يوجد";
     const lead = m.lead, base = m.min * 60;
-    $("mr-sched").innerHTML = js.slice(0, 30).map((j, k) => {
-      const nm = j.names.length ? j.names.map((x) => meta.names[x]).slice(0, 2).join(" / ") : (j.tls ? "إشارة على " + nameOf(best.path[j.i]) : nameOf(best.path[j.i]));
-      return `<tr><td>${ar(k + 1)}</td><td>${nm}${j.tls ? " 🚦" : ""}</td><td>${clockAt(m.hour, base + j.at - lead)}</td><td>${clockAt(m.hour, base + j.at + 60)}</td></tr>`;
-    }).join("") || `<tr><td colspan="4">ما فيه تقاطعات رئيسية على المسار.</td></tr>`;
+    // one row per crossing street: consecutive junctions with the same cross street within 90 s merge
+    const routeName = (i) => { for (let k = i; k >= 0; k--) if (G.name[best.path[k]]) return nameOf(best.path[k]); return "مسار الموكب"; };
+    const rows = [];
+    for (const j of js) {
+      const nm = j.names.length ? j.names.map((x) => meta.names[x]).slice(0, 2).join(" / ") : `إشارة على ${routeName(j.i)}`;
+      const last = rows[rows.length - 1];
+      if (last && last.nm === nm && j.at - last.to < 90) { last.to = j.at; last.n++; last.tls = last.tls || j.tls; }
+      else rows.push({ nm, from: j.at, to: j.at, n: 1, tls: j.tls });
+    }
+    $("mr-sched").innerHTML = rows.slice(0, 30).map((r, k) => `<tr><td>${ar(k + 1)}</td><td>${r.nm}${r.n > 1 ? ` <small>(${ar(r.n)} تقاطعات)</small>` : ""}${r.tls ? " 🚦" : ""}</td><td>${clockAt(m.hour, base + r.from - lead)}</td><td>${clockAt(m.hour, base + r.to + 60)}</td></tr>`).join("") || `<tr><td colspan="4">ما فيه تقاطعات رئيسية على المسار.</td></tr>`;
     $("mr-routes").innerHTML = d.plans.map((p, i) => `<li class="${i ? "" : "best"}">عبر ${viaNames(p.path).slice(0, 2).join(" و")}: ${ar(p.lenM / 1000, 1)} كم، ${ar(p.junctions.filter((j) => j.tls || j.names.length).length)} تقاطع، تأخير ${ar(Math.round(p.rolling.vh))} ساعة على الناس${i ? "" : '<span class="tagb">المقترح</span>'}</li>`).join("");
     show("s-mcr");
   }
@@ -528,7 +534,7 @@
 
     // text
     const pts = allPoints();
-    const street = pts.length > 1 ? `${ar(pts.length)} نقاط` : pts.length ? pts[0].name : "حائل";
+    const street = pts.length === 2 ? "نقطتين" : pts.length > 2 ? `${ar(pts.length)} نقاط` : pts.length ? pts[0].name : "حائل";
     const RAINW = state.rainMm <= 2.5 ? "خفيف" : state.rainMm <= 7.6 ? "متوسط" : "غزير";
     $("r-title").textContent = r.type === "rain" ? `مطر ${RAINW} على حائل` : r.type === "flood" ? `سيل وادي الأديرع ومطر ${RAINW}` : `${TYPES[r.type]}: ${street}`;
     $("r-sub").textContent = `${hourLabel(r.hour)} لمدة ${DUR[r.duration] || r.duration + " دقيقة"}`;
@@ -539,10 +545,10 @@
     $("k-vh").textContent = ar(Math.max(0, r.extraVehHours), r.extraVehHours < 10 ? 1 : 0);
     $("k-q").textContent = q0 && q0.m > 20 ? meters(q0.m) : "لا يوجد";
     let head;
-    if (r.type === "flood") head = `الوادي يجري: أُغلقت ${ar(23)} معبراً أرضياً على ${FLOOD.names.map((x) => x.replace(" بن عبدالعزيز", "").replace(" بن عبدالله", "")).join(" و")} وغيرها، والجسور مفتوحة. ${ar(Math.round(r.affected))} سيارة كانت بتعبر الوادي خلال ساعة، تتأخر الوحدة ${mins(Math.max(0, r.extraPerAffectedMin))} في المتوسط وهي تدوّر على جسر${q0 && q0.m > 40 ? `، وأطول طابور حوالي ${meters(q0.m)} عند ${qName(q0)}` : ""}.`;
+    if (r.type === "flood") head = `الوادي يجري: أُغلقت ${ar(23)} معبراً أرضياً على ${FLOOD.names.map((x) => x.replace(" بن عبدالعزيز", "").replace(" بن عبدالله", "")).join(" و")} وغيرها، والجسور مفتوحة. ${ar(Math.round(r.affected))} سيارة كانت بتعبر الوادي خلال ساعة، تتأخر الوحدة ${mins(Math.max(0, r.extraPerAffectedMin))} في المتوسط وهي تدوّر على جسر${q0 && q0.m > 40 ? `، وأطول طابور ${q0.m > 3000 ? "" : "حوالي "}${meters(q0.m)} عند ${qName(q0)}` : ""}.`;
     else if (r.type === "rain") head = `المطر يبطّئ المدينة كلها: كل سيارة تتأخر في المتوسط ${mins(Math.max(0, r.extraPerVehicleMin))}، والأشد على الطرق الرئيسية الملوّنة في الخريطة.`;
     else if (!r.affected) head = "ما فيه سيارات تمر بهذا المقطع في هذه الساعة حسب المحاكاة، فالأثر لا يُذكر. جرّب شارعاً رئيسياً أو ساعة ذروة.";
-    else head = `${ar(Math.round(r.affected))} سيارة كانت بتمر ${pts.length > 1 ? "من هالنقاط" : "من هنا"} خلال ${DUR[r.duration] || r.duration + " دقيقة"}. ${r.type === "lane" || r.type === "works" ? "بعضها يكمل ببطء وبعضها يغيّر طريقه" : "كلها تتحول لطرق بديلة"}، وتتأخر السيارة المتأثرة ${mins(Math.max(0, r.extraPerAffectedMin))} في المتوسط${q0 && q0.m > 40 ? `، ويتكوّن طابور طوله حوالي ${meters(q0.m)} عند ${qName(q0)}` : ""}.`;
+    else head = `${ar(Math.round(r.affected))} سيارة كانت بتمر ${pts.length > 1 ? "من هالنقاط" : "من هنا"} خلال ${DUR[r.duration] || r.duration + " دقيقة"}. ${r.type === "lane" || r.type === "works" ? "بعضها يكمل ببطء وبعضها يغيّر طريقه" : "كلها تتحول لطرق بديلة"}، وتتأخر السيارة المتأثرة ${mins(Math.max(0, r.extraPerAffectedMin))} في المتوسط${q0 && q0.m > 40 ? `، ويتكوّن طابور طوله ${q0.m > 3000 ? "" : "حوالي "}${meters(q0.m)} عند ${qName(q0)}` : ""}.`;
     $("r-head").textContent = head;
     $("k-aff-l").textContent = r.type === "rain" ? "سيارة في الشوارع" : r.type === "flood" ? "سيارة كانت بتعبر الوادي" : "سيارة تأثرت";
     $("k-min-l").textContent = r.type === "rain" ? "دقيقة تأخير لكل سيارة" : "دقيقة تأخير للسيارة المتأثرة";

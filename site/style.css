@@ -211,3 +211,5 @@ html.gated body > *:not(.gate) { visibility: hidden; }
 .gate-box button:disabled { opacity: 0.6; }
 .gate-err { color: #ffb3a7 !important; font-weight: 600; margin-top: 0.8rem !important; }
 .gate-credit { font-size: 0.75rem; margin-top: 2.5rem !important; opacity: 0.7; }
+.tool .mini { margin: 0.2rem 0 0; padding-inline-start: 1.1rem; color: #cfd8d2; font-size: 0.95rem; }
+.tool .mini li { padding: 0.15rem 0; }
