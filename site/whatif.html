@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23172227%27/%3E%3Cpath d=%27M6 24 L14 14 L20 18 L26 8%27 stroke=%27%23c4553a%27 stroke-width=%273.5%27 fill=%27none%27 stroke-linecap=%27round%27/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="whatif.css" />
 </head>
@@ -30,7 +31,9 @@
     <!-- step 1: pick a street -->
     <div id="s-pick">
       <h2>اضغط على أي شارع في الخريطة</h2>
-      <p class="hint">أو اختر حدثاً يشمل المدينة كلها:</p>
+      <p class="hint">كبّر الخريطة بإصبعين واضغط على الشارع، أو اختر واحداً من الشوارع الرئيسية:</p>
+      <div class="chips" id="presets"></div>
+      <h3>أو حدث يشمل المدينة كلها</h3>
       <button type="button" class="chip wide" data-city="rain">مطر غزير على حائل</button>
       <p class="status" id="engine-status">يجهّز المحرّك…</p>
     </div>
@@ -76,10 +79,10 @@
       </div>
       <p class="headline" id="r-head"></p>
       <div class="kpis">
-        <div><b id="k-aff">–</b><span>سيارة تأثرت</span></div>
-        <div><b id="k-min">–</b><span>دقيقة تأخير للسيارة المتأثرة</span></div>
-        <div><b id="k-vh">–</b><span>ساعة تأخير على المدينة</span></div>
-        <div><b id="k-q">–</b><span>أطول طابور</span></div>
+        <div><b id="k-aff">·</b><span id="k-aff-l">سيارة تأثرت</span></div>
+        <div><b id="k-min">·</b><span id="k-min-l">دقيقة تأخير للسيارة المتأثرة</span></div>
+        <div><b id="k-vh">·</b><span>ساعة تأخير على المدينة</span></div>
+        <div><b id="k-q">·</b><span>أطول طابور</span></div>
       </div>
       <div class="legend2"><span><i class="l-up"></i>امتلأ</span><span><i class="l-down"></i>خفّ</span><span><i class="l-cut"></i>مغلق</span><span><i class="l-q"></i>طابور</span></div>
       <h3>وين راحت السيارات</h3>

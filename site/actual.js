@@ -79,8 +79,8 @@
     $("road").hidden = false;
     $("road").innerHTML = `<h3>${c.name}</h3>
       <p class="what">مقطع طوله ${ar(c.length_m / 1000, 1)} كم. الساعة ${clock(hour)}: ${word(r)}${r ? `، أبطأ من الطريق الفاضي بـ ${ar((r - 1) * 100)}٪` : ""}.</p>
-      <div class="pair"><div><small>الزمن المعتاد الساعة ${clock(hour)} (TomTom)</small><b>${v.tomtom_s ? mins(v.tomtom_s) : "–"}</b></div>
-      <div><small>والطريق فاضي</small><b>${v.free_s ? mins(v.free_s) : "–"}</b></div></div>
+      <div class="pair"><div><small>الزمن المعتاد الساعة ${clock(hour)} (TomTom)</small><b>${v.tomtom_s ? mins(v.tomtom_s) : "·"}</b></div>
+      <div><small>والطريق فاضي</small><b>${v.free_s ? mins(v.free_s) : "·"}</b></div></div>
       ${v.model_s ? `<p class="what">في النموذج: ${mins(v.model_s)} (${v.model_s > v.tomtom_s ? "أبطأ" : "أسرع"} من الواقع بـ ${ar(Math.abs(v.model_s / v.tomtom_s - 1) * 100)}٪).</p>` : ""}
       <div class="bars" aria-label="الزمن المعتاد على مدار اليوم">${bars}</div><div class="bars-axis"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>`;
     draw();
@@ -126,8 +126,8 @@
       });
       liveMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
       liveMap.on("load", () => {
-        liveMap.addSource("flow", { type: "raster", tiles: [flowUrl()], tileSize: 256 });
-        liveMap.addLayer({ id: "flow", type: "raster", source: "flow", paint: { "raster-opacity": 0.95 } });
+        liveMap.addSource("flow", { type: "raster", tiles: [flowUrl()], tileSize: 512 });
+        liveMap.addLayer({ id: "flow", type: "raster", source: "flow", paint: { "raster-opacity": 1, "raster-saturation": 0.5, "raster-contrast": 0.3, "raster-brightness-min": 0.1 } });
         stamp();
       });
     } else { liveMap.resize(); }
@@ -136,8 +136,8 @@
       if (!liveMap || !liveMap.getSource("flow")) return;
       // re-add the source so the tiles are fetched again (TomTom refreshes flow about every minute)
       liveMap.removeLayer("flow"); liveMap.removeSource("flow");
-      liveMap.addSource("flow", { type: "raster", tiles: [flowUrl()], tileSize: 256 });
-      liveMap.addLayer({ id: "flow", type: "raster", source: "flow", paint: { "raster-opacity": 0.95 } });
+      liveMap.addSource("flow", { type: "raster", tiles: [flowUrl()], tileSize: 512 });
+      liveMap.addLayer({ id: "flow", type: "raster", source: "flow", paint: { "raster-opacity": 1, "raster-saturation": 0.5, "raster-contrast": 0.3, "raster-brightness-min": 0.1 } });
       stamp();
     }, 120000);
   }

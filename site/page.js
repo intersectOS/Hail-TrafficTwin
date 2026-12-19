@@ -215,7 +215,7 @@
     el.innerHTML = `<div class="story-text"><h3>${esc(title)}</h3><p class="what">${esc(what)}</p>
       ${say ? `<p class="say">${esc(say)}</p>` : ""}
       <div class="seg" role="group" aria-label="قبل وبعد"><button type="button" data-v="before">اليوم العادي</button><button type="button" data-v="after" aria-pressed="true">${esc(afterLabel)}</button></div>
-      <p class="when">الخريطة: الساعة ${clock(st.t0_s + (st.tier === "B" ? 8 * 3600 : 0))}–${clock(st.t1_s + (st.tier === "B" ? 8 * 3600 : 0))}، اللحظة التي يظهر فيها الفرق أوضح${st.tier === "B" ? "، وسط حائل" : "، مدينة حائل"}.</p></div>
+      <p class="when">الخريطة: من الساعة ${clock(st.t0_s + (st.tier === "B" ? 8 * 3600 : 0))} إلى ${clock(st.t1_s + (st.tier === "B" ? 8 * 3600 : 0))}، اللحظة التي يظهر فيها الفرق أوضح${st.tier === "B" ? "، وسط حائل" : "، مدينة حائل"}.</p></div>
       <canvas class="story-map" aria-label="خريطة ${esc(title)}"></canvas>`;
     const cv = el.querySelector("canvas");
     let view = "after";

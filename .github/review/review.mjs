@@ -18,7 +18,7 @@ async function page(name) {
 const shot = (p, f, full = false) => p.screenshot({ path: `${OUT}/${f}.png`, fullPage: full });
 const step = async (n, fn) => { try { await fn(); log.push(`OK ${n}`); } catch (e) { log.push(`FAIL ${n}: ${e.message.slice(0, 300)}`); } };
 
-await step("index", async () => { const p = await page("index"); await p.goto(SITE, { waitUntil: "networkidle2", timeout: 60000 }); await wait(3000); await shot(p, "01-index-top"); await shot(p, "02-index-full", true);
+await step("index", async () => { const p = await page("index"); await p.goto(SITE, { waitUntil: "networkidle2", timeout: 60000 }); await wait(3000); await shot(p, "01-index-top"); for (let i = 1; i <= 6; i++) { await p.evaluate((k) => scrollTo(0, k * 800), i); await wait(700); await shot(p, `02-index-${i}`); }
   log.push("index overflow: " + await p.evaluate(() => document.documentElement.scrollWidth + " vs " + innerWidth)); });
 await step("try", async () => { const p = await page("try"); await p.goto(SITE + "try.html", { waitUntil: "networkidle2", timeout: 90000 }); await wait(8000); await shot(p, "03-try");
   log.push("try text: " + (await p.evaluate(() => document.body.innerText)).replace(/\s+/g, " ").slice(0, 600)); });
@@ -34,6 +34,12 @@ await step("whatif", async () => { const p = await page("whatif"); await p.goto(
     await p.evaluate(() => document.querySelector('#ev-hour .chip[data-v="7"]')?.click()); await p.click("#go"); await wait(8000); await shot(p, "10-whatif-result");
     log.push("result: " + await p.$eval("#r-head", (e) => e.textContent)); log.push("kpi: " + (await p.$$eval(".kpis b", (es) => es.map((e) => e.textContent))).join(" | "));
     await p.evaluate(() => document.querySelector("#sheet").scrollTo(0, 9999)); await wait(800); await shot(p, "11-whatif-result-bottom"); }
+  await p.evaluate(() => document.querySelector("#r-new")?.click()); await wait(800); await shot(p, "11b-whatif-pick");
+  log.push("presets: " + await p.$$eval("#presets .chip", (es) => es.map((e) => e.textContent).join(" | ")));
+  await p.evaluate(() => document.querySelector("#presets .chip:nth-child(2)")?.click()); await wait(3000);
+  log.push("preset picked: " + await p.$eval("#st-name", (e) => e.textContent));
+  await p.evaluate(() => document.querySelector('#ev-type .chip[data-v="motorcade"]').click()); await p.click("#go"); await wait(6000); await shot(p, "11c-whatif-motorcade");
+  log.push("motorcade: " + await p.$eval("#r-head", (e) => e.textContent));
   await p.evaluate(() => document.querySelector("#r-new")?.click()); await wait(800);
   await p.evaluate(() => document.querySelector('[data-city="rain"]').click()); await wait(6000); await shot(p, "12-whatif-rain");
   log.push("rain: " + await p.$eval("#r-head", (e) => e.textContent)); });
