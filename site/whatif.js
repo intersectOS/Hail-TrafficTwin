@@ -11,10 +11,10 @@
   // "دقيقة" with the right Arabic number agreement; under one minute reads as words
   const mins = (x) => {
     if (x < 0.95) return "أقل من دقيقة";
-    const v = Math.round(x * (x < 10 ? 2 : 1)) / (x < 10 ? 2 : 1);
+    const v = x < 10 ? Math.round(x * 10) / 10 : Math.round(x);
     if (v === 1) return "دقيقة واحدة";
     if (v === 2) return "دقيقتين";
-    return `${ar(v, 1)} ${v >= 3 && v <= 10 && Number.isInteger(v) ? "دقائق" : "دقيقة"}`;
+    return `${ar(v, 1)} ${Number.isInteger(v) && v >= 3 && v <= 10 ? "دقائق" : "دقيقة"}`;
   };
   const meters = (m) => `${ar(m >= 1000 ? Math.round(m / 50) * 50 : Math.round(m / 10) * 10)} متر`;
   const TYPES = { closure: "حادث يغلق الطريق", lane: "حادث يغلق مساراً", motorcade: "إغلاق لموكب", works: "حفريات", rain: "مطر غزير" };
@@ -257,7 +257,7 @@
       const dv = r.delta[e];
       if (Math.abs(dv) < thr || G.cls[e] >= 8) continue;
       const up = dv > 0, mag = Math.min(1, Math.abs(dv) / 600);
-      feats.push(line(e, { c: up ? (mag > 0.5 ? "#ff3b2f" : "#ff7a45") : "#3d8fd6", w: 2.5 + 5 * mag }));
+      feats.push(line(e, { c: up ? (mag > 0.5 ? "#ff3b2f" : "#ff7a45") : "#3d8fd6", w: 2.5 + 5 * mag, a: Math.abs(dv) }));
     }
     if (r.type === "rain") {
       for (let e = 0; e < G.n; e++) if (G.cls[e] <= 4 && r.ratio[e] > 1.2) feats.push(line(e, { c: r.ratio[e] > 1.6 ? "#ff3b2f" : r.ratio[e] > 1.4 ? "#ff7a45" : "#f2c14e", w: r.ratio[e] > 1.6 ? 5 : 3.5 }));
@@ -298,7 +298,8 @@
     show("s-result");
     // frame the affected area
     const b = new maplibregl.LngLatBounds();
-    for (const f of feats.slice(0, 400)) for (const c of f.geometry.coordinates) b.extend(c);
+    const strong = feats.slice().sort((x, y) => (y.properties.a || 0) - (x.properties.a || 0)).slice(0, r.type === "rain" ? 400 : 60);
+    for (const f of strong) for (const c of f.geometry.coordinates) b.extend(c);
     for (const e of cut) for (const c of coords(e)) b.extend(c);
     if (!b.isEmpty()) map.fitBounds(b, { padding: window.innerWidth > 900 ? { top: 90, bottom: 40, left: 30, right: 470 } : { top: 30, bottom: 30, left: 24, right: 24 }, maxZoom: 15.5, duration: 900 });
   }
