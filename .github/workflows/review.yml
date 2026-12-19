@@ -1,0 +1,29 @@
+name: review
+on:
+  push:
+    branches: [main]
+    paths: [".github/review/**", ".github/workflows/review.yml"]
+  workflow_run:
+    workflows: [publish]
+    types: [completed]
+permissions:
+  contents: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Walk the live site
+        run: |
+          cd .github/review && npm init -y >/dev/null && npm i puppeteer@23.11.1 >/dev/null 2>&1
+          sleep 30
+          node review.mjs || true
+      - name: Push screenshots to the review branch
+        run: |
+          cd .github/review/shots
+          git init -q -b review && git config user.name "Sulaiman O. Alkhateeb" && git config user.email "sulaiman@intersect.com.sa"
+          git add -A && git commit -q -m "review ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" review
