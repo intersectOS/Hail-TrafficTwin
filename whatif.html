@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>لو صار الآن · التوأم الرقمي لمرور حائل</title>
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="author" content="SULAIMAN O. ALKHATEEB" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23172227%27/%3E%3Cpath d=%27M6 24 L14 14 L20 18 L26 8%27 stroke=%27%23c4553a%27 stroke-width=%273.5%27 fill=%27none%27 stroke-linecap=%27round%27/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="whatif.css" />
+</head>
+<body class="wi">
+  <div id="map" aria-label="خريطة حائل: اضغط على شارع"></div>
+
+  <header class="wi-top">
+    <a href="./" class="wi-back" aria-label="الرئيسية">→</a>
+    <div>
+      <h1>لو صار الآن</h1>
+      <p id="wi-clock">زحمة حائل مباشرة</p>
+      <p id="wx" class="wx" hidden></p>
+    </div>
+    <span class="live" id="live-dot">مباشر</span>
+  </header>
+
+  <section class="sheet" id="sheet" aria-live="polite">
+    <button type="button" class="grab" aria-label="صغّر أو كبّر اللوحة"></button>
+
+    <div class="modes" role="tablist" aria-label="نوع التجربة">
+      <button type="button" class="mode" role="tab" data-m="street" aria-selected="true">حدث على شارع</button>
+      <button type="button" class="mode" role="tab" data-m="mc" aria-selected="false">خطة موكب</button>
+      <button type="button" class="mode" role="tab" data-m="rain" aria-selected="false">مطر وسيول</button>
+    </div>
+
+    <!-- step 1: pick a street -->
+    <div id="s-pick">
+      <p class="pickbar" id="pick-hint" hidden></p>
+      <h2>اضغط على أي شارع في الخريطة</h2>
+      <p class="hint">أو اختر شارعاً رئيسياً:</p>
+      <div class="chips row" id="presets"></div>
+
+      <p class="status" id="engine-status">يجهّز المحرّك…</p>
+    </div>
+
+    <!-- step 2: describe the event -->
+    <div id="s-event" hidden>
+      <div class="street">
+        <div><h2 id="st-name">شارع</h2><p id="st-meta" class="hint"></p></div>
+        <button type="button" class="link" id="st-clear">شارع آخر</button>
+      </div>
+      <p class="now" id="st-now" hidden></p>
+      <ol class="points" id="ev-points" hidden></ol>
+      <button type="button" class="link add" id="add-pt">＋ أضف نقطة إغلاق ثانية</button>
+
+      <h3>وش صار؟</h3>
+      <div class="chips" role="radiogroup" aria-label="نوع الحدث" id="ev-type">
+        <button type="button" class="chip" data-v="closure" aria-checked="true" role="radio">حادث يغلق الطريق</button>
+        <button type="button" class="chip" data-v="lane" aria-checked="false" role="radio">حادث يغلق مساراً</button>
+        <button type="button" class="chip" data-v="motorcade" aria-checked="false" role="radio">إغلاق لموكب</button>
+        <button type="button" class="chip" data-v="works" aria-checked="false" role="radio">حفريات</button>
+      </div>
+
+      <h3>الاتجاه</h3>
+      <div class="chips" role="radiogroup" aria-label="الاتجاه" id="ev-dir">
+        <button type="button" class="chip" data-v="one" aria-checked="true" role="radio">هذا الاتجاه</button>
+        <button type="button" class="chip" data-v="both" aria-checked="false" role="radio">الاتجاهين</button>
+      </div>
+
+      <h3>متى، وكم يستمر؟</h3>
+      <div class="chips" role="radiogroup" aria-label="الساعة" id="ev-hour"></div>
+      <div class="chips" role="radiogroup" aria-label="المدة" id="ev-dur">
+        <button type="button" class="chip" data-v="15" aria-checked="false" role="radio">ربع ساعة</button>
+        <button type="button" class="chip" data-v="30" aria-checked="true" role="radio">نص ساعة</button>
+        <button type="button" class="chip" data-v="60" aria-checked="false" role="radio">ساعة</button>
+        <button type="button" class="chip" data-v="120" aria-checked="false" role="radio">ساعتين</button>
+      </div>
+      <button type="button" class="go" id="go">شغّل المحاكاة</button>
+    </div>
+
+    <!-- motorcade: set up -->
+    <div id="s-mc" hidden>
+      <h2>خطة موكب</h2>
+      <p class="hint">حدّد من وين يبدأ الموكب ووين ينتهي، والساعة. نقترح لك أفضل مسار، ومتى تُغلق كل نقطة ومتى تُفتح.</p>
+      <ol class="mcpts">
+        <li><b>نقطة البداية:</b> <span id="mc-a">اضغط على الخريطة</span></li>
+        <li><b>نقطة النهاية:</b> <span id="mc-b">بعدها اضغط النقطة الثانية</span></li>
+      </ol>
+      <div class="chips row" id="mc-presets">
+        <button type="button" class="chip" data-p="airport-a">البداية من مطار حائل</button>
+        <button type="button" class="chip" data-p="centre-b">النهاية في وسط حائل</button>
+        <button type="button" class="chip" data-p="airport-b">النهاية في مطار حائل</button>
+        <button type="button" class="chip" data-p="reset">ابدأ من جديد</button>
+      </div>
+      <h3>متى يمر الموكب؟</h3>
+      <div class="chips" role="radiogroup" aria-label="ساعة الموكب" id="mc-hour"></div>
+      <div class="chips" role="radiogroup" aria-label="الدقيقة" id="mc-min">
+        <button type="button" class="chip" data-v="0" role="radio" aria-checked="true">:00</button>
+        <button type="button" class="chip" data-v="15" role="radio" aria-checked="false">:15</button>
+        <button type="button" class="chip" data-v="30" role="radio" aria-checked="false">:30</button>
+        <button type="button" class="chip" data-v="45" role="radio" aria-checked="false">:45</button>
+      </div>
+      <h3>سرعة الموكب، ومتى يبدأ الإغلاق قبله</h3>
+      <div class="chips" role="radiogroup" aria-label="السرعة" id="mc-speed">
+        <button type="button" class="chip" data-v="50" role="radio" aria-checked="false">٥٠ كم/س</button>
+        <button type="button" class="chip" data-v="70" role="radio" aria-checked="true">٧٠ كم/س</button>
+        <button type="button" class="chip" data-v="90" role="radio" aria-checked="false">٩٠ كم/س</button>
+      </div>
+      <div class="chips" role="radiogroup" aria-label="الإغلاق قبل الموكب" id="mc-lead">
+        <button type="button" class="chip" data-v="120" role="radio" aria-checked="false">قبله بدقيقتين</button>
+        <button type="button" class="chip" data-v="180" role="radio" aria-checked="true">قبله بـ٣ دقائق</button>
+        <button type="button" class="chip" data-v="300" role="radio" aria-checked="false">قبله بـ٥ دقائق</button>
+      </div>
+      <button type="button" class="go" id="mc-go" disabled>اقترح خطة الموكب</button>
+      <p class="status" id="mc-status"></p>
+    </div>
+
+    <!-- motorcade: plan -->
+    <div id="s-mcr" hidden>
+      <div class="street">
+        <div><h2>الخطة المقترحة للموكب</h2><p id="mr-sub" class="hint"></p></div>
+        <button type="button" class="link" id="mr-edit">عدّل</button>
+      </div>
+      <p class="headline" id="mr-head"></p>
+      <div class="kpis">
+        <div><b id="mk-j">·</b><span>تقاطع يُغلق مؤقتاً</span></div>
+        <div><b id="mk-vh">·</b><span>ساعة تأخير على الناس</span></div>
+        <div><b id="mk-aff">·</b><span>سيارة تأثرت</span></div>
+        <div><b id="mk-q">·</b><span>أطول طابور</span></div>
+      </div>
+      <div class="legend2"><span><i class="l-mc"></i>مسار الموكب</span><span><i class="l-alt"></i>مسار بديل</span><span><i class="l-up"></i>امتلأ</span><span><i class="l-q"></i>تقاطع يُغلق</span></div>
+      <h3>جدول الإغلاق والفتح</h3>
+      <div class="table-wrap"><table class="sched"><thead><tr><th>#</th><th>التقاطع</th><th>يُغلق</th><th>يُفتح</th></tr></thead><tbody id="mr-sched"></tbody></table></div>
+      <h3>المسارات اللي قارنّاها</h3>
+      <ol class="roads" id="mr-routes"></ol>
+      <div class="send" id="mr-send">
+        <h3>أرسلها للجنة المشتركة</h3>
+        <div class="chips row" role="radiogroup" aria-label="الجهة المقترحة" id="mr-by">
+          <button type="button" class="chip" data-v="المرور" role="radio" aria-checked="true">المرور</button>
+          <button type="button" class="chip" data-v="الأمانة" role="radio" aria-checked="false">الأمانة</button>
+          <button type="button" class="chip" data-v="الدفاع المدني" role="radio" aria-checked="false">الدفاع المدني</button>
+          <button type="button" class="chip" data-v="الشرطة" role="radio" aria-checked="false">الشرطة</button>
+          <button type="button" class="chip" data-v="الجهة المنظمة" role="radio" aria-checked="false">الجهة المنظمة</button>
+        </div>
+        <button type="button" class="go send-go" id="mr-go">أرسل للاعتماد</button>
+        <p class="status" id="mr-sent" hidden></p>
+      </div>
+      <button type="button" class="go ghost" id="mr-new">خطة جديدة</button>
+      <p class="fine">الإغلاق متتابع: كل مرحلة من المسار (حوالي ١٫٥ كم) تُغلق هي والشوارع الداخلة عليها قبل وصول الموكب، وتُفتح بعد مروره بدقيقة. التأخير محسوب على حركة حائل في المحاكاة لهذه الساعة. طلب مروري مُركّب، قيد المعايرة.</p>
+    </div>
+
+    <!-- rain and floods -->
+    <div id="s-rain" hidden>
+      <h2>مطر وسيول</h2>
+      <div class="wxcard" id="wx-card"><p>يقرأ توقعات الطقس لحائل…</p></div>
+      <h3>شدة المطر</h3>
+      <div class="chips" role="radiogroup" aria-label="شدة المطر" id="rain-mm">
+        <button type="button" class="chip" data-v="1.5" role="radio" aria-checked="false">خفيف</button>
+        <button type="button" class="chip" data-v="5" role="radio" aria-checked="false">متوسط</button>
+        <button type="button" class="chip" data-v="12" role="radio" aria-checked="true">غزير</button>
+      </div>
+      <h3>متى؟</h3>
+      <div class="chips" role="radiogroup" aria-label="الساعة" id="rain-hour"></div>
+      <button type="button" class="go" id="rain-go">شغّل المطر على حائل</button>
+      <button type="button" class="go flood" id="flood-go">سيل وادي الأديرع: أغلق المعابر</button>
+      <p class="fine">السيل يغلق كل المعابر الأرضية على وادي الأديرع داخل المدينة (٢٣ معبراً، والجسور تبقى مفتوحة) مع المطر بالشدة المختارة، لمدة ساعة.</p>
+    </div>
+
+    <!-- step 3: results -->
+    <div id="s-result" hidden>
+      <div class="street">
+        <div><h2 id="r-title">النتيجة</h2><p id="r-sub" class="hint"></p></div>
+        <button type="button" class="link" id="r-edit">عدّل</button>
+      </div>
+      <p class="livebar" id="r-live" hidden></p>
+      <p class="headline" id="r-head"></p>
+      <div class="kpis">
+        <div><b id="k-aff">·</b><span id="k-aff-l">سيارة تأثرت</span></div>
+        <div><b id="k-min">·</b><span id="k-min-l">دقيقة تأخير للسيارة المتأثرة</span></div>
+        <div><b id="k-vh">·</b><span>ساعة تأخير على المدينة</span></div>
+        <div><b id="k-q">·</b><span>أطول طابور</span></div>
+      </div>
+      <div class="legend2"><span><i class="l-up"></i>امتلأ</span><span><i class="l-down"></i>خفّ</span><span><i class="l-cut"></i>مغلق</span><span><i class="l-q"></i>طابور</span></div>
+      <h3>وين راحت السيارات</h3>
+      <ol class="roads" id="r-roads"></ol>
+      <div class="send" id="r-send">
+        <h3>أرسلها للجنة المشتركة</h3>
+        <div class="chips row" role="radiogroup" aria-label="الجهة المقترحة" id="r-by">
+          <button type="button" class="chip" data-v="المرور" role="radio" aria-checked="true">المرور</button>
+          <button type="button" class="chip" data-v="الأمانة" role="radio" aria-checked="false">الأمانة</button>
+          <button type="button" class="chip" data-v="الدفاع المدني" role="radio" aria-checked="false">الدفاع المدني</button>
+          <button type="button" class="chip" data-v="الشرطة" role="radio" aria-checked="false">الشرطة</button>
+          <button type="button" class="chip" data-v="الجهة المنظمة" role="radio" aria-checked="false">الجهة المنظمة</button>
+        </div>
+        <button type="button" class="go send-go" id="r-go">أرسل للاعتماد</button>
+        <p class="status" id="r-sent" hidden></p>
+      </div>
+      <button type="button" class="go ghost" id="r-new">حدث جديد</button>
+      <p class="fine">تقدير سريع مبني على حركة حائل في المحاكاة لهذه الساعة: السيارات اللي يمر طريقها بالشارع تعيد اختيار أقصر طريق بديل، وتُحسب زحمة الطرق البديلة وطوابيرها طوال مدة الحدث. طلب مروري مُركّب، قيد المعايرة. الزحمة الحالية على الخريطة، وسرعات الشوارع حول الحدث لما تختار «الآن»، مباشرة.</p>
+    </div>
+  </section>
+
+  <p class="credit-mini">تم تطوير هذه المنصة بواسطة سليمان الخطيب 0559965929</p>
+
+  <script src="live-config.js"></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="map-ar.js"></script>
+  <script src="gate.js"></script>
+  <script data-gated="whatif.js"></script>
+</body>
+</html>
