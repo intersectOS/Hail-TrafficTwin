@@ -128,7 +128,9 @@
       liveMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
       liveMap.on("load", () => {
         liveMap.addSource("flow", { type: "raster", tiles: [flowUrl()], tileSize: 512 });
-        liveMap.addLayer({ id: "flow", type: "raster", source: "flow", paint: { "raster-opacity": 1, "raster-saturation": 0.15, "raster-contrast": 0.15 } }, window.hailFirstLabel && hailFirstLabel(liveMap));
+        liveMap.addLayer({ id: "flow", type: "raster", source: "flow", paint: { "raster-opacity": 1, "raster-saturation": 0.15, "raster-contrast": 0.15 } });
+        window.hailLabelsOnTop && hailLabelsOnTop(liveMap);
+        document.querySelectorAll("#live .maplibregl-compact-show").forEach((x) => x.classList.remove("maplibregl-compact-show"));
         stamp();
       });
     } else { liveMap.resize(); }
@@ -138,7 +140,9 @@
       // re-add the source so the tiles are fetched again (TomTom refreshes flow about every minute)
       liveMap.removeLayer("flow"); liveMap.removeSource("flow");
       liveMap.addSource("flow", { type: "raster", tiles: [flowUrl()], tileSize: 512 });
-      liveMap.addLayer({ id: "flow", type: "raster", source: "flow", paint: { "raster-opacity": 1, "raster-saturation": 0.15, "raster-contrast": 0.15 } }, window.hailFirstLabel && hailFirstLabel(liveMap));
+      liveMap.addLayer({ id: "flow", type: "raster", source: "flow", paint: { "raster-opacity": 1, "raster-saturation": 0.15, "raster-contrast": 0.15 } });
+        window.hailLabelsOnTop && hailLabelsOnTop(liveMap);
+        document.querySelectorAll("#live .maplibregl-compact-show").forEach((x) => x.classList.remove("maplibregl-compact-show"));
       stamp();
     }, 120000);
   }

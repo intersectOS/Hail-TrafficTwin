@@ -56,6 +56,7 @@
     map.addLayer({ id: "dots", type: "circle", source: "dots", paint: { "circle-color": "#ffb347", "circle-radius": 3.2, "circle-stroke-color": "#3a1d00", "circle-stroke-width": 0.8 } });
     addLive();
     window.hailLabelsOnTop && hailLabelsOnTop(map);
+    document.querySelectorAll("#map .maplibregl-compact-show").forEach((x) => x.classList.remove("maplibregl-compact-show"));
   });
 
   // ------------------------------------------------------------ graph (geometry, names, lookup)
