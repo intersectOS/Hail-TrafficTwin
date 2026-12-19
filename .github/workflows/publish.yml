@@ -77,13 +77,15 @@ jobs:
             git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" site-data
           else
             # no runs available (artifact expired): reuse the last saved simulation data
-            git fetch --depth 1 origin site-data
-            git worktree add --detach /tmp/sitedata FETCH_HEAD
-            cp -r /tmp/sitedata/data/. _site/data/
-            mkdir -p _site/viewer/api && cp -r /tmp/sitedata/viewer/api/. _site/viewer/api/
+            git fetch --depth 1 origin site-data || echo "::error::fetch site-data failed"
+            mkdir -p /tmp/sitedata && git archive FETCH_HEAD | tar -x -C /tmp/sitedata || echo "::error::extract site-data failed"
+            ls /tmp/sitedata /tmp/sitedata/data | head -20
+            mkdir -p _site/data _site/viewer/api
+            cp -r /tmp/sitedata/data/. _site/data/ || echo "::error::copy data failed"
+            cp -r /tmp/sitedata/viewer/api/. _site/viewer/api/ || echo "::error::copy viewer api failed"
             echo "restored site data from site-data" | tee -a publog/build.log
           fi
-          test -f _site/data/whatif/graph.json
+          test -f _site/data/whatif/graph.json || { echo "::error::no what-if data in the site"; ls -R _site/data | head -30; exit 1; }
       - name: Publish the build log
         if: always()
         run: |
