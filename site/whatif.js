@@ -475,7 +475,7 @@
     const js = best.junctions.filter((j) => j.tls || j.names.length);
     map.getSource("mcj").setData({ type: "FeatureCollection", features: js.map((j) => { const c = coords(best.path[j.i]); return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: c[c.length - 1] } }; }) });
     const ch = [];
-    for (let e = 0; e < G.n; e++) { const dv = d.delta[e]; if (dv > Math.max(25, 3 * W) && G.cls[e] < 8) ch.push(line(e, { c: dv > 300 ? "#ff3b2f" : "#ff7a45", w: 2 + Math.min(5, dv / 120), a: dv })); }
+    for (let e = 0; e < G.n; e++) { const dv = d.delta[e]; if (dv > Math.max(25, 3 * W) && G.cls[e] < 8) ch.push(line(e, { c: dv > 300 ? "#ff3b2f" : "#ff7a45", w: 2 + Math.min(5, dv / 120), a: dv, e })); }
     map.getSource("chg").setData({ type: "FeatureCollection", features: ch });
     map.getSource("q").setData(empty); detours = [];
     const b = new maplibregl.LngLatBounds();
@@ -505,11 +505,43 @@
     for (const r of rows) r.nm = r.names.length ? r.names.slice(0, 2).join(" و") : `تقاطع ${r.tls ? "بإشارة" : "فرعي"} على ${r.on}`;
     $("mr-sched").innerHTML = rows.slice(0, 30).map((r, k) => `<tr><td>${ar(k + 1)}</td><td>${r.nm}${r.n > 1 ? ` <small>(${ar(r.n)} تقاطعات)</small>` : ""}${r.tls ? " 🚦" : ""}</td><td>${clockAt(m.hour, base + r.from - lead)}</td><td>${clockAt(m.hour, base + r.to + 60)}</td></tr>`).join("") || `<tr><td colspan="4">ما فيه تقاطعات رئيسية على المسار.</td></tr>`;
     $("mr-routes").innerHTML = d.plans.map((p, i) => `<li class="${i ? "" : "best"}">عبر ${viaNames(p.path).slice(0, 2).join(" و")}: ${ar(p.lenM / 1000, 1)} كم، ${ar(p.junctions.filter((j) => j.tls || j.names.length).length)} تقاطع، تأخير ${ar(Math.round(p.rolling.vh))} ساعة على الناس${i ? "" : '<span class="tagb">المقترح</span>'}</li>`).join("");
+    $("mr-sent").hidden = true;
+    lastPlan = {
+      kind: "mc", title: `موكب: من ${m.aName || nameOf(m.a)} إلى ${m.bName || nameOf(m.b)}`, when: `${startT} إلى ${endT} تقريباً، بسرعة ${ar(m.kmh)} كم/س`, hour: m.hour, duration: Math.round(best.minutes),
+      summary: $("mr-head").textContent,
+      kpis: [[$("mk-j").textContent, "تقاطع يُغلق مؤقتاً"], [$("mk-vh").textContent, "ساعة تأخير على الناس"], [$("mk-aff").textContent, "سيارة تأثرت"], [$("mk-q").textContent, "أطول طابور"]],
+      cut: [], hot: geo(ch.sort((a, b) => b.properties.a - a.properties.a).slice(0, 150).map((f) => f.properties.e)),
+      route: best.path.flatMap((e) => coords(e)).map(round),
+      junctions: rows.slice(0, 30).map((r0) => ({ name: r0.nm, close: clockAt(m.hour, base + r0.from - lead), open: clockAt(m.hour, base + r0.to + 60), at: (() => { const j = js.find((x) => x.at === r0.from); const c = coords(best.path[j.i]); return round(c[c.length - 1]); })() })),
+    };
     show("s-mcr");
   }
 
   // ------------------------------------------------------------ results
   let detours = [], animT = 0;
+  // ------------------------------------------------------------ joint committee: send a plan for approval
+  // Plans are kept in this browser (localStorage "hail-plans") and shown live on ops.html in any tab of
+  // the same browser; a shared server copy comes later.
+  let lastPlan = null;
+  const PLANS = "hail-plans";
+  const readPlans = () => { try { return JSON.parse(localStorage.getItem(PLANS) || "[]"); } catch { return []; } };
+  const round = (c) => [Math.round(c[0] * 1e5) / 1e5, Math.round(c[1] * 1e5) / 1e5];
+  const geo = (edges) => edges.slice(0, 400).map((e) => coords(e).map(round));
+  function sendPlan(pre) {
+    if (!lastPlan) return;
+    const by = $(pre + "-by").querySelector('[aria-checked="true"]').dataset.v;
+    const plan = { ...lastPlan, id: Date.now().toString(36), by, status: "pending", sentAt: new Date().toISOString() };
+    try {
+      const all = readPlans(); all.unshift(plan); localStorage.setItem(PLANS, JSON.stringify(all.slice(0, 40)));
+      $(pre + "-sent").innerHTML = `وصلت للجنة وتنتظر اعتماد الإمارة. <a href="ops.html" target="_blank" rel="noopener">افتح شاشة غرفة العمليات</a>`;
+    } catch { $(pre + "-sent").textContent = "تعذّر الحفظ في هذا المتصفح."; }
+    $(pre + "-sent").hidden = false;
+  }
+  ["r", "mr"].forEach((pre) => {
+    $(pre + "-by").querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => $(pre + "-by").querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-checked", String(x === b)))));
+    $(pre + "-go").addEventListener("click", () => sendPlan(pre));
+  });
+
   function render(r, frame = true) {
     const W = meta.weight;
     const feats = [];
@@ -518,7 +550,7 @@
       const dv = r.delta[e];
       if (Math.abs(dv) < thr || G.cls[e] >= 8) continue;
       const up = dv > 0, mag = Math.min(1, Math.abs(dv) / 600);
-      feats.push(line(e, { c: up ? (mag > 0.5 ? "#ff3b2f" : "#ff7a45") : "#3d8fd6", w: 2.5 + 5 * mag, a: Math.abs(dv) }));
+      feats.push(line(e, { c: up ? (mag > 0.5 ? "#ff3b2f" : "#ff7a45") : "#3d8fd6", w: 2.5 + 5 * mag, a: Math.abs(dv), e }));
     }
     const isRain = r.type === "rain" || r.type === "flood";
     if (isRain) {
@@ -560,6 +592,12 @@
     $("r-roads").innerHTML = r.topRoads.length
       ? r.topRoads.map(([nm, dv]) => `<li>${meta.names[nm] || "شارع"} <small>+${ar(dv >= 100 ? Math.round(dv / 10) * 10 : Math.round(dv))} سيارة/ساعة</small></li>`).join("")
       : `<li>${r.type === "rain" ? "لا تحويلات: المطر يبطّئ الجميع في أماكنهم" : "لا تحويلات تُذكر"}</li>`;
+    $("r-sent").hidden = true;
+    lastPlan = {
+      kind: r.type, title: $("r-title").textContent, when: $("r-sub").textContent, hour: r.hour, duration: r.duration, summary: $("r-head").textContent,
+      kpis: [[$("k-aff").textContent, $("k-aff-l").textContent], [$("k-min").textContent, $("k-min-l").textContent], [$("k-vh").textContent, "ساعة تأخير على المدينة"], [$("k-q").textContent, "أطول طابور"]],
+      cut: geo(cut), hot: geo(feats.filter((f) => f.properties.c === "#ff3b2f" || f.properties.c === "#ff7a45").sort((a, b) => (b.properties.a || 0) - (a.properties.a || 0)).slice(0, 150).map((f) => f.properties.e)), route: [], junctions: [],
+    };
     show("s-result");
     // frame the affected area
     const b = new maplibregl.LngLatBounds();

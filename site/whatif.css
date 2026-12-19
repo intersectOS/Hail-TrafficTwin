@@ -109,3 +109,7 @@ body.wi { margin: 0; background: var(--night); color: var(--ink); overflow: hidd
 .mk { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 800 0.95rem var(--body); border: 2.5px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
 .mk.a { background: #1d8a52; } .mk.b { background: #8a3a2c; }
 .modes[hidden], .chips[hidden], .points[hidden] { display: none; }
+.send { margin-top: 1rem; padding: 0.8rem 0.9rem; border-radius: 12px; background: var(--paper); border: 1.5px solid var(--line); }
+.send h3 { margin-top: 0; }
+.go.send-go { background: #1d5c3a; margin-top: 0.7rem; }
+.status a { color: var(--granite); font-weight: 700; }

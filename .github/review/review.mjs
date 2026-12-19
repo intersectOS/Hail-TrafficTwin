@@ -44,7 +44,8 @@ await step("whatif", async () => { const p = await page("whatif"); await p.goto(
     log.push("picked: " + await p.$eval("#st-name", (e) => e.textContent) + " | " + await p.$eval("#st-now", (e) => e.hidden + " " + e.textContent));
     await p.evaluate(() => document.querySelector('#ev-hour .chip[data-v="7"]')?.click()); await p.click("#go"); await wait(8000); await shot(p, "10-whatif-result");
     log.push("result: " + await p.$eval("#r-head", (e) => e.textContent)); log.push("kpi: " + (await p.$$eval(".kpis b", (es) => es.map((e) => e.textContent))).join(" | "));
-    await p.evaluate(() => document.querySelector("#sheet").scrollTo(0, 9999)); await wait(800); await shot(p, "11-whatif-result-bottom"); }
+    await p.evaluate(() => document.querySelector("#sheet").scrollTo(0, 9999)); await wait(800); await shot(p, "11-whatif-result-bottom");
+    await p.evaluate(() => document.querySelector("#r-go").click()); await wait(500); log.push("sent: " + await p.$eval("#r-sent", (e) => e.textContent)); }
   await p.evaluate(() => document.querySelector("#r-new")?.click()); await wait(800); await shot(p, "11b-whatif-pick");
   log.push("presets: " + await p.$$eval("#presets .chip", (es) => es.map((e) => e.textContent).join(" | ")));
   await p.evaluate(() => document.querySelector("#presets .chip:nth-child(2)")?.click()); await wait(3000);
@@ -63,6 +64,7 @@ await step("motorcade", async () => { const p = await page("mc"); await p.goto(S
   await p.evaluate(() => document.querySelector("#mc-go").click());
   await p.waitForFunction(() => !document.querySelector("#s-mcr").hidden || /تعذّر|ما لقينا/.test(document.querySelector("#mc-status").textContent), { timeout: 90000 }).catch(() => log.push("plan timeout"));
   await wait(2000); await shot(p, "17-mc-plan");
+  await p.evaluate(() => document.querySelector("#mr-go").click()); await wait(500);
   log.push("plan: " + await p.$eval("#mr-head", (e) => e.textContent) + " | status " + await p.$eval("#mc-status", (e) => e.textContent));
   log.push("sched rows: " + await p.$$eval("#mr-sched tr", (r) => r.length));
   await p.evaluate(() => document.querySelector("#sheet").scrollTo(0, 600)); await wait(600); await shot(p, "18-mc-sched");
@@ -80,11 +82,18 @@ await step("multi", async () => { const p = await page("multi"); await p.goto(SI
   await p.evaluate(() => document.querySelector("#go").click()); await wait(9000); await shot(p, "21-multi");
   log.push("multi: " + await p.$eval("#r-title", (e) => e.textContent) + " | " + await p.$eval("#r-head", (e) => e.textContent)); });
 await step("pitch", async () => { const p = await page("pitch"); await p.goto(SITE + "pitch.html", { waitUntil: "networkidle2", timeout: 60000 }); await wait(2500);
-  for (let i = 0; i < 11; i++) { await shot(p, `30-pitch-${String(i + 1).padStart(2, "0")}`); await p.keyboard.press("ArrowLeft"); await wait(1500); }
+  for (let i = 0; i < 13; i++) { await shot(p, `30-pitch-${String(i + 1).padStart(2, "0")}`); await p.keyboard.press("ArrowLeft"); await wait(1500); }
   log.push("pitch overflow: " + await p.evaluate(() => [...document.querySelectorAll(".slide")].map((s) => s.scrollHeight > s.clientHeight ? 1 : 0).join(""))); });
 await step("pitch-desktop", async () => { const p = await page("pitchd"); await p.setViewport({ width: 1440, height: 900 }); await p.goto(SITE + "pitch.html#6", { waitUntil: "networkidle2", timeout: 60000 }); await wait(2500); await shot(p, "31-pitch-desk-6");
   await p.evaluate(() => document.querySelector('[data-mc="full"]').click()); await wait(1500); await shot(p, "32-pitch-desk-6-full");
   await p.goto(SITE + "pitch.html#4", { waitUntil: "networkidle2" }); await wait(2000); await shot(p, "33-pitch-desk-4"); await p.goto(SITE + "pitch.html#1", { waitUntil: "networkidle2" }); await wait(2500); await shot(p, "34-pitch-desk-1"); });
+await step("ops", async () => { const p = await page("ops"); await p.goto(SITE + "ops.html", { waitUntil: "networkidle2", timeout: 60000 }); await wait(6000); await shot(p, "40-ops");
+  log.push("ops plans: " + await p.$$eval(".plan", (e) => e.length));
+  await p.evaluate(() => document.querySelector(".plan").click()); await wait(1500); await shot(p, "41-ops-sel");
+  await p.evaluate(() => document.querySelector('.plan.sel [data-a="approve"]').click()); await wait(500);
+  await p.type("#dlg-name", "وكيل الإمارة (تجربة)"); await p.click("#dlg-ok"); await wait(2500); await shot(p, "42-ops-approved");
+  log.push("ops banner: " + await p.$eval("#obanner", (e) => e.textContent));
+  const d = await page("opsd"); await d.setViewport({ width: 1920, height: 1080 }); await d.goto(SITE + "ops.html", { waitUntil: "networkidle2", timeout: 60000 }); await wait(6000); await shot(d, "43-ops-wall"); });
 await step("viewer", async () => { const p = await page("viewer"); await p.goto(SITE + "viewer/", { waitUntil: "networkidle2", timeout: 90000 }); await wait(8000); await shot(p, "13-viewer"); });
 await step("desktop", async () => { const p = await page("desk"); await p.setViewport({ width: 1440, height: 900 }); await p.goto(SITE + "whatif.html", { waitUntil: "networkidle2", timeout: 90000 }); await wait(8000); await shot(p, "14-whatif-desktop");
   await p.goto(SITE, { waitUntil: "networkidle2" }); await wait(2000); await shot(p, "15-index-desktop"); });
