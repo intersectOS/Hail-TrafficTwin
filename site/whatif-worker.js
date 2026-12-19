@@ -14,6 +14,13 @@ const BPR_A = 0.15, BPR_B = 4;
 const ITER = 5;              // successive-averages iterations
 const RAIN = { speed: 0.85, cap: 0.85 }; // heavy rain (same factors as sim/events/weather.yaml order)
 const WORKS = { speed: 0.6 };            // roadworks: one lane less, 60 % of the limit
+// rain by intensity (mm/h): speed and capacity factors (A-wif-005)
+const RAIN_BY = [{ upTo: 2.5, speed: 0.93, cap: 0.92 }, { upTo: 7.6, speed: 0.87, cap: 0.87 }, { upTo: Infinity, speed: 0.8, cap: 0.8 }];
+// motorcade planning (A-wif-006): road-class preference for the motorcade's own route, the length of
+// one rolling-closure stage, and how far a junction must be from the route to stay open
+const MC_CLASS_COST = [1, 1, 1, 1.15, 1.4, 2.5, 4, 6, 8, 6];
+const MC_STAGE_M = 1500;
+const MC_ALT_PENALTY = 1.6;
 // live traffic (TomTom current / free-flow speed on the streets around the event): the street keeps
 // that share of its free speed, and a slowed street has less spare capacity (A-wif-004)
 const LIVE_CAP_FLOOR = 0.6, LIVE_SLOW = 0.9;
@@ -35,7 +42,12 @@ function parseGraph(buf, meta) {
   const succ = new Uint32Array(buf.slice(p, p + 4 * m)); p += 4 * m;
   const geoOff = new Uint32Array(buf.slice(p, p + 4 * (n + 1))); p += 4 * (n + 1);
   const geo = new Uint16Array(buf.slice(p, p + 4 * geoOff[n]));
-  return { n, from, len, spd, lanes, cls, tls, name, succOff, succ, geoOff, geo, weight: meta.weight };
+  // head node of each edge (the tail node of any successor), and the edges entering each node
+  const to = new Int32Array(n).fill(-1);
+  for (let e = 0; e < n; e++) if (succOff[e + 1] > succOff[e]) to[e] = from[succ[succOff[e]]];
+  const into = new Map();
+  for (let e = 0; e < n; e++) if (to[e] >= 0) { let a = into.get(to[e]); if (!a) into.set(to[e], (a = [])); a.push(e); }
+  return { n, from, to, into, len, spd, lanes, cls, tls, name, succOff, succ, geoOff, geo, weight: meta.weight };
 }
 
 function parseRoutes(buf) {
@@ -121,13 +133,21 @@ function run(ev) {
   LIVE = null;
   if (ev.live && ev.live.length) { LIVE = new Float32Array(n).fill(1); for (const [e, f] of ev.live) LIVE[e] = Math.max(0.05, Math.min(1, f)); }
   const mods = new Map();
-  for (const e of ev.edges || []) {
-    if (ev.type === "closure" || ev.type === "motorcade") mods.set(e, { blocked: true });
-    else if (ev.type === "lane") mods.set(e, G.lanes[e] <= 1 ? { blocked: true } : { cap: (G.lanes[e] - 1) / G.lanes[e], speed: 0.7 });
-    else if (ev.type === "works") mods.set(e, { cap: G.lanes[e] <= 1 ? 0.5 : (G.lanes[e] - 1) / G.lanes[e], speed: WORKS.speed });
+  // several events at once: items [{type, edges}]; a single {type, edges} still works
+  const items = ev.items || [{ type: ev.type, edges: ev.edges || [] }];
+  const rain = items.some((it) => it.type === "rain" || it.type === "flood");
+  if (rain) {
+    const mm = ev.rainMm ?? 10, f = RAIN_BY.find((r) => mm <= r.upTo) || RAIN;
+    for (let e = 0; e < n; e++) mods.set(e, { cap: f.cap, speed: f.speed });
   }
-  const rain = ev.type === "rain";
-  if (rain) for (let e = 0; e < n; e++) mods.set(e, { cap: RAIN.cap, speed: RAIN.speed });
+  for (const it of items) for (const e of it.edges || []) {
+    if (it.type === "closure" || it.type === "motorcade" || it.type === "block" || it.type === "flood") mods.set(e, { blocked: true });
+    else if (it.type === "lane") mods.set(e, G.lanes[e] <= 1 ? { blocked: true } : { cap: (G.lanes[e] - 1) / G.lanes[e], speed: 0.7 });
+    else if (it.type === "works") mods.set(e, { cap: G.lanes[e] <= 1 ? 0.5 : (G.lanes[e] - 1) / G.lanes[e], speed: WORKS.speed });
+  }
+  const anyBlock = items.some((it) => it.type !== "rain" && (it.edges || []).length);
+  const hit = new Set(); // streets the events act on directly (rain alone acts everywhere, reroutes nobody)
+  for (const it of items) if (it.type !== "rain") for (const e of it.edges || []) hit.add(e);
 
   // base flows (veh/h at city scale) from every vehicle departing in the hour
   const v0 = new Float64Array(n);
@@ -135,10 +155,11 @@ function run(ev) {
   // vehicles inside the event window and those of them whose routes touch a modified street
   const win = []; const aff = []; const stuckSet = new Set();
   for (let i = 0; i < R.n; i++) {
-    if (R.dep[i] >= Math.min(durS, 3600)) continue;
+    const ws = Math.min(ev.start || 0, 3540);
+    if (R.dep[i] < ws || R.dep[i] >= Math.min(ws + durS, 3600)) continue;
     win.push(i);
-    if (rain) continue;
-    for (let j = R.off[i]; j < R.off[i + 1]; j++) if (mods.has(R.edges[j])) { aff.push(i); break; }
+    if (rain && !anyBlock) continue;
+    for (let j = R.off[i]; j < R.off[i + 1]; j++) if (hit.has(R.edges[j])) { aff.push(i); break; }
   }
   // group affected vehicles by (entry edge, destination). The entry is the last edge before the
   // first modified street from which the destination can still be reached (stepping back along the
@@ -157,7 +178,7 @@ function run(ev) {
   let stuckVeh = 0;
   for (const i of aff) {
     let a = R.off[i];
-    while (a < R.off[i + 1] && !mods.has(R.edges[a])) a++;
+    while (a < R.off[i + 1] && !hit.has(R.edges[a])) a++;
     const dst = R.edges[R.off[i + 1] - 1];
     let entry = -1;
     if (!(mods.get(dst) || {}).blocked) {
@@ -253,7 +274,7 @@ function run(ev) {
   const affN = aff.length * W, winN = win.length * W;
   return {
     ms: Math.round(performance.now() - t0),
-    hour, type: ev.type, duration: ev.duration,
+    hour, type: ev.type || (items.length > 1 ? "multi" : items[0].type), duration: ev.duration, start: ev.start || 0,
     vehiclesInWindow: winN, affected: affN, stuck: stuck + stuckVeh * W,
     extraVehHours: (now - base) / 3600,
     extraPerAffectedMin: affN ? (affNow - affBase) / affN / 60 : (winN ? (now - base) / winN / 60 : 0),
@@ -264,6 +285,76 @@ function run(ev) {
     detours: [...groups.values()].sort((a, b) => b.veh.length - a.veh.length).slice(0, 60)
       .map((g) => ({ path: g.paths.length ? Array.from(g.paths[g.paths.length - 1]) : [], n: g.veh.length * W })),
   };
+}
+
+// ---------------------------------------------------------------- motorcade planning
+// Candidate routes between two streets, preferring major roads; each next candidate penalises the
+// streets the earlier ones used, so the options differ.
+function mcRoutes(src, dst, k) {
+  const n = G.n, base = new Float64Array(n);
+  for (let e = 0; e < n; e++) base[e] = freeTime(e, null) * MC_CLASS_COST[G.cls[e]];
+  const pen = Float64Array.from(base), out = [];
+  for (let r = 0; r < k * 3 && out.length < k; r++) {
+    tree(src, pen, new Set([dst]));
+    const p = pathTo(src, dst);
+    if (!p) break;
+    const ps = new Set(p);
+    const same = out.some((q) => { let c = 0; for (const e of q) if (ps.has(e)) c++; return c / Math.max(q.length, p.length) > 0.7; });
+    if (!same) out.push(p);
+    for (const e of p) pen[e] *= MC_ALT_PENALTY;
+  }
+  return out;
+}
+// Opposite carriageway of a route edge: an edge running between the same two nodes the other way.
+function opposite(e) {
+  for (const x of G.into.get(G.from[e]) || []) if (G.from[x] === G.to[e]) return x;
+  return -1;
+}
+// Rolling closure: the route is cut into stages of about MC_STAGE_M; each stage (route both ways and
+// every street entering it) closes `lead` before the motorcade reaches it and reopens `trail` after
+// it leaves. Each stage is evaluated as its own event; the full-route alternative closes it all at once.
+function mcPlan(path, o, progress) {
+  const sp = o.kmh / 3.6, onRoute = new Set(path);
+  const both = new Set(path);
+  if (o.both) for (const e of path) { const x = opposite(e); if (x >= 0) both.add(x); }
+  const arr = []; let t = 0;
+  for (const e of path) { arr.push(t); t += G.len[e] / sp; }
+  const total = t;
+  const junctions = [], crossOf = new Map();
+  for (let i = 0; i < path.length - 1; i++) {
+    const node = G.to[path[i]], cross = [];
+    for (const x of G.into.get(node) || []) if (!both.has(x) && G.cls[x] <= 7) cross.push(x);
+    crossOf.set(i, cross);
+    const major = cross.filter((x) => G.cls[x] <= 5 || G.tls[x]);
+    if (major.length) junctions.push({ i, at: arr[i + 1], edges: cross, names: [...new Set(major.map((x) => G.name[x]).filter(Boolean))], tls: major.some((x) => G.tls[x]) });
+  }
+  // stages
+  const stages = []; let cur = { a: 0, len: 0 };
+  for (let i = 0; i < path.length; i++) {
+    cur.len += G.len[path[i]];
+    if (cur.len >= MC_STAGE_M || i === path.length - 1) { stages.push({ a: cur.a, b: i }); cur = { a: i + 1, len: 0 }; }
+  }
+  const sum = (res, acc) => {
+    acc.vh += Math.max(0, res.extraVehHours); acc.aff += res.affected; acc.stuck += res.stuck;
+    for (const q of res.queues) if (!acc.q || q.m > acc.q.m) acc.q = q;
+    for (let e = 0; e < G.n; e++) if (Math.abs(res.delta[e]) > Math.abs(acc.delta[e])) acc.delta[e] = res.delta[e];
+  };
+  const blockSet = (a, b) => { const s = new Set(); for (let i = a; i <= b; i++) { s.add(path[i]); if (o.both) { const x = opposite(path[i]); if (x >= 0) s.add(x); } for (const x of crossOf.get(i) || []) s.add(x); } return [...s]; };
+  const rolling = { vh: 0, aff: 0, stuck: 0, q: null, delta: new Float32Array(G.n), stages: [] };
+  stages.forEach((st, k) => {
+    progress && progress(k, stages.length);
+    const t0 = o.start + arr[st.a] - o.lead, t1 = o.start + (st.b + 1 < arr.length ? arr[st.b + 1] : total) + o.trail;
+    const res = run({ items: [{ type: "block", edges: blockSet(st.a, st.b) }], start: Math.max(0, t0), duration: Math.max(1, (t1 - t0) / 60) });
+    rolling.stages.push({ from: st.a, to: st.b, t0, t1, vh: res.extraVehHours, aff: res.affected });
+    sum(res, rolling);
+  });
+  let full = null;
+  if (o.full) {
+    full = { vh: 0, aff: 0, stuck: 0, q: null, delta: new Float32Array(G.n) };
+    const t0 = o.start - o.lead, t1 = o.start + total + o.trail;
+    sum(run({ items: [{ type: "block", edges: blockSet(0, path.length - 1) }], start: Math.max(0, t0), duration: (t1 - t0) / 60 }), full);
+  }
+  return { path, lenM: path.reduce((a, e) => a + G.len[e], 0), minutes: total / 60, junctions, rolling, full };
 }
 
 self.onmessage = async (msg) => {
@@ -280,6 +371,21 @@ self.onmessage = async (msg) => {
       }
       const res = run(d.event);
       self.postMessage({ cmd: "result", res }, [res.delta.buffer, res.ratio.buffer]);
+    } else if (d.cmd === "plan") {
+      if (d.hour !== hour) {
+        const buf = await (await fetch(`${d.base}h${String(d.hour).padStart(2, "0")}.bin`)).arrayBuffer();
+        R = parseRoutes(buf); hour = d.hour;
+      }
+      LIVE = null;
+      const o = d.opts, paths = mcRoutes(d.src, d.dst, 3);
+      if (!paths.length) { self.postMessage({ cmd: "plan", plans: [] }); return; }
+      const plans = paths.map((p, r) => mcPlan(p, { ...o, full: false }, (k, of) => self.postMessage({ cmd: "progress", text: `يقيّم المسار ${r + 1} من ${paths.length}: المرحلة ${k + 1} من ${of}` })));
+      plans.sort((a, b) => a.rolling.vh - b.rolling.vh);
+      self.postMessage({ cmd: "progress", text: "يقارن مع إغلاق المسار كله مرة وحدة…" });
+      const best = mcPlan(plans[0].path, { ...o, full: true });
+      plans[0].full = best.full;
+      const send = plans.map((p) => ({ ...p, rolling: { ...p.rolling, delta: undefined }, full: p.full ? { ...p.full, delta: undefined } : null }));
+      self.postMessage({ cmd: "plan", plans: send, delta: plans[0].rolling.delta, fullDelta: best.full.delta }, [plans[0].rolling.delta.buffer, best.full.delta.buffer]);
     }
   } catch (e) {
     self.postMessage({ cmd: "error", message: String(e && e.message || e) });

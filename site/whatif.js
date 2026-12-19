@@ -17,7 +17,8 @@
     return `${ar(v, 1)} ${Number.isInteger(v) && v >= 3 && v <= 10 ? "دقائق" : "دقيقة"}`;
   };
   const meters = (m) => `${ar(m >= 1000 ? Math.round(m / 50) * 50 : Math.round(m / 10) * 10)} متر`;
-  const TYPES = { closure: "حادث يغلق الطريق", lane: "حادث يغلق مساراً", motorcade: "إغلاق لموكب", works: "حفريات", rain: "مطر غزير" };
+  const TYPES = { closure: "حادث يغلق الطريق", lane: "حادث يغلق مساراً", motorcade: "إغلاق لموكب", works: "حفريات", rain: "مطر", flood: "سيل وادي الأديرع" };
+  const clockAt = (h, sec) => { const t = h * 3600 + sec, hh = Math.floor(t / 3600) % 24, mm = Math.floor((t % 3600) / 60); return `${hh % 12 || 12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "ص" : "م"}`; };
   const DUR = { 15: "ربع ساعة", 30: "نص ساعة", 60: "ساعة", 120: "ساعتين" };
 
   // ------------------------------------------------------------ map
@@ -38,7 +39,10 @@
   map.on("load", () => {
     addLive(); pad();
     setInterval(addLive, 120000);
-    for (const id of ["sel", "chg", "cut", "q", "dots"]) map.addSource(id, { type: "geojson", data: empty });
+    for (const id of ["sel", "chg", "cut", "q", "dots", "mc", "mcj"]) map.addSource(id, { type: "geojson", data: empty });
+    map.addLayer({ id: "mc-alt", type: "line", source: "mc", filter: ["==", ["get", "k"], "alt"], layout: { "line-cap": "round" }, paint: { "line-color": "#9aa3a6", "line-width": 4, "line-opacity": 0.7, "line-dasharray": [1.5, 1.2] } });
+    map.addLayer({ id: "mc-best-halo", type: "line", source: "mc", filter: ["==", ["get", "k"], "best"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 11, "line-opacity": 0.45 } });
+    map.addLayer({ id: "mc-best", type: "line", source: "mc", filter: ["==", ["get", "k"], "best"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#a06bff", "line-width": 6.5 } });
     map.addLayer({ id: "chg", type: "line", source: "chg", layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": ["get", "c"], "line-width": ["get", "w"], "line-opacity": 0.95 } });
     map.addLayer({ id: "sel-halo", type: "line", source: "sel", paint: { "line-color": "#ffffff", "line-width": 11, "line-opacity": 0.55 } });
@@ -47,6 +51,7 @@
     map.addLayer({ id: "cut-dash", type: "line", source: "cut", paint: { "line-color": "#fff", "line-width": 2.5, "line-dasharray": [1.2, 1.2] } });
     map.addLayer({ id: "q", type: "circle", source: "q", paint: { "circle-color": "#f2c14e", "circle-opacity": 0.85,
       "circle-radius": ["interpolate", ["linear"], ["get", "m"], 40, 5, 400, 9, 1500, 13], "circle-stroke-color": "#111", "circle-stroke-width": 1.5 } });
+    map.addLayer({ id: "mcj", type: "circle", source: "mcj", paint: { "circle-color": "#f2c14e", "circle-radius": 6, "circle-stroke-color": "#3a1d00", "circle-stroke-width": 2 } });
     map.addLayer({ id: "dots", type: "circle", source: "dots", paint: { "circle-color": "#ffb347", "circle-radius": 3.2, "circle-stroke-color": "#3a1d00", "circle-stroke-width": 0.8 } });
   });
 
@@ -136,8 +141,14 @@
   }
 
   // ------------------------------------------------------------ state and steps
-  const state = { edges: [], type: "closure", dir: "one", hour: hailHour(), dur: 30, lngLat: null };
-  const show = (id) => { for (const s of ["s-pick", "s-event", "s-result"]) $(s).hidden = s !== id; $("sheet").classList.remove("min"); $("sheet").scrollTop = 0; pad(); };
+  const state = { edges: [], extra: [], type: "closure", dir: "one", hour: hailHour(), dur: 30, lngLat: null, mode: "street", rainMm: 12, rainHour: hailHour(),
+    mc: { a: -1, b: -1, hour: hailHour(), min: 0, kmh: 70, lead: 180 } };
+  const STEPS = ["s-pick", "s-event", "s-result", "s-mc", "s-mcr", "s-rain"];
+  const show = (id) => {
+    for (const s of STEPS) $(s).hidden = s !== id;
+    document.querySelector(".modes").hidden = !["s-pick", "s-mc", "s-rain"].includes(id);
+    $("sheet").classList.remove("min"); $("sheet").scrollTop = 0; pad();
+  };
   // keep the map's centre above the sheet on phones
   // setPadding stops a running camera move, so it is only called when the value really changes
   let padB = -1;
@@ -150,22 +161,47 @@
   document.querySelector(".grab").addEventListener("click", () => setTimeout(pad, 50));
   // tap the handle to fold the sheet down and see more of the map
   document.querySelector(".grab").addEventListener("click", () => $("sheet").classList.toggle("min"));
-  function chips(groupId, key, cast = (x) => x) {
+  function chips(groupId, key, cast = (x) => x, obj = state) {
     $(groupId).querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
       $(groupId).querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
-      state[key] = cast(b.dataset.v); paintSelection();
+      obj[key] = cast(b.dataset.v); paintSelection();
     }));
   }
   // hour chips: now first, then the usual peaks
   const hours = [...new Set([hailHour(), 7, 13, 17, 21])];
   $("ev-hour").innerHTML = hours.map((h, i) => `<button type="button" class="chip" data-v="${h}" role="radio" aria-checked="${i === 0}">${i === 0 ? `الآن (${hourLabel(h)})` : hourLabel(h)}</button>`).join("");
+  const hourChips = (id) => { $(id).innerHTML = hours.map((h, i) => `<button type="button" class="chip" data-v="${h}" role="radio" aria-checked="${i === 0}">${i === 0 ? `الآن (${hourLabel(h)})` : hourLabel(h)}</button>`).join(""); };
+  hourChips("mc-hour"); hourChips("rain-hour");
   chips("ev-type", "type"); chips("ev-dir", "dir"); chips("ev-hour", "hour", Number); chips("ev-dur", "dur", Number);
+  chips("mc-hour", "hour", Number, state.mc); chips("mc-min", "min", Number, state.mc); chips("mc-speed", "kmh", Number, state.mc); chips("mc-lead", "lead", Number, state.mc);
+  chips("rain-mm", "rainMm", Number); chips("rain-hour", "rainHour", Number);
+  // modes
+  document.querySelectorAll(".mode").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.m)));
+  function setMode(m) {
+    state.mode = m;
+    document.querySelectorAll(".mode").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.m === m)));
+    clearResult(); clearMc();
+    if (m === "street") { paintSelection(); show("s-pick"); }
+    else { map.getSource("sel") && map.getSource("sel").setData(empty); show(m === "mc" ? "s-mc" : "s-rain"); if (m === "mc") paintMc(); }
+  }
 
   function selectedEdges() { return state.dir === "both" ? [...state.edges, ...opposite(state.edges)] : state.edges; }
+  const allPoints = () => [...state.extra, ...(state.edges.length ? [{ edges: selectedEdges(), name: nameOf(state.edges[0]) }] : [])];
   function paintSelection() {
-    if (!map.getSource("sel")) return;
-    map.getSource("sel").setData({ type: "FeatureCollection", features: selectedEdges().map((e) => line(e)) });
+    if (!map.getSource("sel") || state.mode !== "street") return;
+    map.getSource("sel").setData({ type: "FeatureCollection", features: allPoints().flatMap((p) => p.edges.map((e) => line(e))) });
+    const pts = allPoints();
+    $("ev-points").hidden = pts.length < 2;
+    $("ev-points").innerHTML = pts.map((p, i) => `<li>${p.name}${i < state.extra.length ? ` <button type="button" data-rm="${i}">شيل</button>` : " (الحالية)"}</li>`).join("");
+    $("ev-points").querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => { state.extra.splice(Number(b.dataset.rm), 1); paintSelection(); }));
+    $("add-pt").textContent = pts.length >= 1 ? `＋ أضف نقطة إغلاق ${["", "ثانية", "ثالثة", "رابعة", "خامسة"][pts.length] || "أخرى"}` : "＋ أضف نقطة إغلاق";
   }
+  $("add-pt").addEventListener("click", () => {
+    if (state.edges.length) state.extra.push({ edges: selectedEdges(), name: nameOf(state.edges[0]) });
+    state.edges = []; paintSelection();
+    $("pick-hint").textContent = `معك ${ar(state.extra.length)} ${state.extra.length === 1 ? "نقطة" : "نقاط"}. اضغط على الشارع التالي اللي بينغلق.`;
+    $("pick-hint").hidden = false; show("s-pick");
+  });
   function clearResult() { for (const id of ["chg", "cut", "q", "dots"]) map.getSource(id) && map.getSource(id).setData(empty); detours = []; }
 
   function pickEdges(e, lngLat) {
@@ -206,13 +242,14 @@
 
   map.on("click", (ev) => {
     if (!G) return;
+    if (state.mode === "mc") { if (!$("s-mc").hidden) mcTap(ev); return; }
+    if (state.mode !== "street") return;
     if (!$("s-result").hidden) return; // finish or edit the current result first
     const e = nearestEdge(ev.lngLat, ev.point);
     if (e < 0) return;
     pickEdges(e, ev.lngLat);
   });
   $("st-clear").addEventListener("click", () => { state.edges = []; paintSelection(); show("s-pick"); });
-  document.querySelector('[data-city="rain"]').addEventListener("click", () => { state.edges = []; runEvent("rain"); });
 
   async function liveSpeed(ll) {
     $("st-now").hidden = true;
@@ -229,8 +266,8 @@
 
   // ------------------------------------------------------------ run
   $("go").addEventListener("click", () => runEvent(state.type));
-  $("r-edit").addEventListener("click", () => { clearResult(); show(state.edges.length ? "s-event" : "s-pick"); });
-  $("r-new").addEventListener("click", () => { clearResult(); state.edges = []; paintSelection(); show("s-pick"); });
+  $("r-edit").addEventListener("click", () => { clearResult(); if (state.mode === "rain") show("s-rain"); else { paintSelection(); show(state.edges.length ? "s-event" : "s-pick"); } });
+  $("r-new").addEventListener("click", () => { clearResult(); state.edges = []; state.extra = []; $("pick-hint").hidden = true; setMode(state.mode); });
   let busy = false, lastType = "closure";
   // ---------------------------------------------------------- live speeds around the event
   // TomTom flowSegmentData gives the current and free-flow speed of the road segment at a point,
@@ -283,17 +320,23 @@
     return pts;
   }
 
-  let phase = "model", liveInfo = null, lastEvent = null;
+  let phase = "model", liveInfo = null, lastEvent = null, runHour = hailHour();
   function runEvent(type) {
     if (busy || !G) return;
     busy = true; lastType = type; phase = "model"; liveInfo = null;
     $("go").disabled = true; $("go").textContent = "يحسب…";
-    const edges = type === "rain" ? [] : selectedEdges();
-    lastEvent = { type, edges, duration: state.dur };
-    worker.postMessage({ cmd: "run", base: BASE, hour: state.hour, event: lastEvent });
+    if (type === "rain" || type === "flood") {
+      runHour = state.rainHour;
+      lastEvent = { type, items: [{ type, edges: type === "flood" ? FLOOD.edges : [] }], rainMm: state.rainMm, duration: 60 };
+    } else {
+      runHour = state.hour;
+      const pts = allPoints();
+      lastEvent = { type, items: pts.map((p) => ({ type, edges: p.edges })), duration: state.dur, points: pts.length };
+    }
+    worker.postMessage({ cmd: "run", base: BASE, hour: runHour, event: lastEvent });
   }
   async function liveRerun(r) {
-    if (!KEY || state.hour !== hailHour()) {
+    if (!KEY || runHour !== hailHour()) {
       $("r-live").textContent = KEY ? "محسوبة على الزحمة المعتادة لهذه الساعة. اختر «الآن» عشان تنحسب على زحمة حائل الحية." : "";
       $("r-live").className = "livebar"; $("r-live").hidden = !KEY; return;
     }
@@ -301,12 +344,14 @@
     const lf = await liveFactors(livePoints(r));
     if (!lf.read) { $("r-live").textContent = "تعذّرت قراءة الزحمة الحية الآن، فالنتيجة على الزحمة المعتادة لهذه الساعة."; $("r-live").className = "livebar"; return; }
     liveInfo = lf; phase = "live"; busy = true;
-    worker.postMessage({ cmd: "run", base: BASE, hour: state.hour, event: { ...lastEvent, live: lf.list } });
+    worker.postMessage({ cmd: "run", base: BASE, hour: runHour, event: { ...lastEvent, live: lf.list } });
   }
   worker.onmessage = (m) => {
     const d = m.data;
     if (d.cmd === "ready") { $("engine-status").textContent = "جاهز."; return; }
-    if (d.cmd === "error") { busy = false; $("go").disabled = false; $("go").textContent = "شغّل المحاكاة"; $("engine-status").textContent = "تعذّر الحساب: " + d.message; return; }
+    if (d.cmd === "progress") { $("mc-status").textContent = d.text; return; }
+    if (d.cmd === "plan") { busy = false; $("mc-go").disabled = false; $("mc-go").textContent = "اقترح خطة الموكب"; renderPlan(d); return; }
+    if (d.cmd === "error") { busy = false; $("mc-go").disabled = false; $("mc-go").textContent = "اقترح خطة الموكب"; $("mc-status").textContent = "تعذّر الحساب: " + d.message; $("go").disabled = false; $("go").textContent = "شغّل المحاكاة"; $("engine-status").textContent = "تعذّر الحساب: " + d.message; return; }
     if (d.cmd === "result") {
       busy = false; $("go").disabled = false; $("go").textContent = "شغّل المحاكاة";
       if (phase === "model") { render(d.res, true); liveRerun(d.res); }
@@ -320,6 +365,137 @@
   };
   worker.postMessage({ cmd: "init", base: BASE });
 
+
+  // ------------------------------------------------------------ rain, floods and the weather
+  let FLOOD = { edges: [], names: [] };
+  fetch("whatif-flood.json").then((r) => r.json()).then((d) => { FLOOD = d; }).catch(() => {});
+  $("rain-go").addEventListener("click", () => { state.edges = []; state.extra = []; state.lngLat = null; runEvent("rain"); });
+  $("flood-go").addEventListener("click", () => { state.edges = []; state.extra = []; state.lngLat = null; runEvent("flood"); });
+  const WXCODE = (c) => (c >= 95 ? "عواصف رعدية" : c >= 80 ? "زخات مطر" : c >= 61 ? "مطر" : c >= 51 ? "رذاذ" : c >= 45 ? "ضباب" : c >= 3 ? "غائم" : c >= 1 ? "غائم جزئياً" : "صحو");
+  async function weather() {
+    try {
+      const u = "https://api.open-meteo.com/v1/forecast?latitude=27.52&longitude=41.69&current=precipitation,weather_code,temperature_2m&hourly=precipitation,precipitation_probability&forecast_days=2&timezone=Asia%2FRiyadh";
+      const w = await (await fetch(u)).json();
+      const nowMm = w.current?.precipitation ?? 0, code = w.current?.weather_code ?? 0, temp = w.current?.temperature_2m;
+      const t0 = w.hourly.time.findIndex((t) => t >= w.current.time.slice(0, 13));
+      let best = null;
+      for (let i = Math.max(0, t0); i < Math.min(w.hourly.time.length, t0 + 24); i++) {
+        const mm = w.hourly.precipitation[i], pr = w.hourly.precipitation_probability[i];
+        if (mm > 0.2 && (!best || mm > best.mm)) best = { i, mm, pr, h: Number(w.hourly.time[i].slice(11, 13)), day: w.hourly.time[i].slice(0, 10) !== w.current.time.slice(0, 10) };
+      }
+      const nowTxt = nowMm > 0 ? `يمطر الآن في حائل (${ar(nowMm, 1)} مم في الساعة)` : `الآن في حائل: ${WXCODE(code)}${temp != null ? `، ${ar(Math.round(temp))}°` : ""}`;
+      const fcTxt = best ? `متوقع مطر ${best.day ? "بكرة" : "اليوم"} ${hourLabel(best.h)}: ${ar(best.mm, 1)} مم في الساعة، احتمال ${ar(best.pr ?? 0)}٪` : "ما فيه أمطار متوقعة خلال ٢٤ ساعة.";
+      $("wx").textContent = nowMm > 0 ? `🌧 ${nowTxt}` : best ? `🌦 ${fcTxt}` : `☀ ${nowTxt}`;
+      $("wx").hidden = false;
+      $("wx-card").innerHTML = `<p><b>${nowTxt}</b></p><p>${fcTxt}</p>${nowMm > 0 || (best && !best.day) ? `<button type="button" class="chip use" id="wx-use">طبّق ${nowMm > 0 ? "المطر الحالي" : "المطر المتوقع"} على المحاكاة</button>` : ""}<p class="fine">المصدر: Open-Meteo، يتحدّث كل ساعة.</p>`;
+      const use = $("wx-use");
+      if (use) use.addEventListener("click", () => {
+        const mm = nowMm > 0 ? nowMm : best.mm, h = nowMm > 0 ? hailHour() : best.h;
+        state.rainMm = Math.max(mm, 0.5); state.rainHour = h;
+        const pickChip = (id, v) => $(id).querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-checked", String(Number(x.dataset.v) === v)));
+        pickChip("rain-mm", mm <= 2.5 ? 1.5 : mm <= 7.6 ? 5 : 12);
+        if (![...$("rain-hour").querySelectorAll(".chip")].some((x) => Number(x.dataset.v) === h)) $("rain-hour").insertAdjacentHTML("beforeend", `<button type="button" class="chip" data-v="${h}" role="radio">${hourLabel(h)}</button>`);
+        pickChip("rain-hour", h);
+        state.lngLat = null; runEvent("rain");
+      });
+    } catch {
+      $("wx-card").innerHTML = "<p>تعذّرت قراءة الطقس الآن. اختر شدة المطر بنفسك.</p>";
+    }
+  }
+  weather(); setInterval(weather, 30 * 60000);
+
+  // ------------------------------------------------------------ motorcade planner
+  const AIRPORT = { lng: 41.6858, lat: 27.4375 }; // Hail Regional Airport (HAS)
+  let mkA = null, mkB = null;
+  const marker = (cls, txt, ll) => { const el = document.createElement("div"); el.className = "mk " + cls; el.textContent = txt; return new maplibregl.Marker({ element: el }).setLngLat([ll.lng, ll.lat]).addTo(map); };
+  function nearestMajor(ll) {
+    const cx = Math.floor(ll.lng / G.cell), cy = Math.floor(ll.lat / G.cell);
+    let best = -1, bd = Infinity;
+    for (let r = 1; r <= 6 && best < 0; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) for (const e of G.grid.get(cx + dx + ":" + (cy + dy)) || []) {
+      if (G.cls[e] > 6) continue;
+      const d = Math.hypot((G.mid[2 * e] - ll.lng) * 98000, (G.mid[2 * e + 1] - ll.lat) * 111000) * (G.cls[e] <= 4 ? 0.7 : 1);
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+  function setMcPoint(which, ll) {
+    const e = nearestMajor(ll);
+    if (e < 0) return;
+    const at = midOf(e);
+    if (which === "a") { state.mc.a = e; mkA && mkA.remove(); mkA = marker("a", "أ", at); $("mc-a").textContent = nameOf(e); $("mc-a").className = "set"; }
+    else { state.mc.b = e; mkB && mkB.remove(); mkB = marker("b", "ب", at); $("mc-b").textContent = nameOf(e); $("mc-b").className = "set"; }
+    $("mc-go").disabled = !(state.mc.a >= 0 && state.mc.b >= 0);
+    if (state.mc.a >= 0 && state.mc.b >= 0) {
+      const b = new maplibregl.LngLatBounds(); b.extend([G.mid[2 * state.mc.a], G.mid[2 * state.mc.a + 1]]); b.extend([G.mid[2 * state.mc.b], G.mid[2 * state.mc.b + 1]]);
+      map.fitBounds(b, { padding: 60, maxZoom: 14, duration: 700 });
+    }
+  }
+  function mcTap(ev) {
+    if (state.mc.a < 0) setMcPoint("a", ev.lngLat);
+    else setMcPoint("b", ev.lngLat);
+  }
+  function clearMc() {
+    map.getSource("mc") && map.getSource("mc").setData(empty);
+    map.getSource("mcj") && map.getSource("mcj").setData(empty);
+    if (state.mode !== "mc") { mkA && mkA.remove(); mkB && mkB.remove(); }
+  }
+  function paintMc() { if (mkA) mkA.addTo(map); if (mkB) mkB.addTo(map); }
+  $("mc-presets").querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.p === "airport-a") { setMcPoint("a", AIRPORT); map.flyTo({ center: [AIRPORT.lng, AIRPORT.lat], zoom: 13 }); }
+    else if (b.dataset.p === "airport-b") setMcPoint("b", AIRPORT);
+    else { state.mc.a = state.mc.b = -1; mkA && mkA.remove(); mkB && mkB.remove(); mkA = mkB = null; $("mc-a").textContent = "اضغط على الخريطة"; $("mc-b").textContent = "بعدها اضغط النقطة الثانية"; $("mc-a").className = $("mc-b").className = ""; $("mc-go").disabled = true; clearResult(); clearMc(); }
+  }));
+  $("mc-go").addEventListener("click", () => {
+    if (busy || state.mc.a < 0 || state.mc.b < 0) return;
+    busy = true; $("mc-go").disabled = true; $("mc-go").textContent = "يخطط…"; $("mc-status").textContent = "يبحث عن المسارات…";
+    const m = state.mc;
+    worker.postMessage({ cmd: "plan", base: BASE, hour: m.hour, src: m.a, dst: m.b, opts: { kmh: m.kmh, lead: m.lead, trail: 60, start: m.min * 60, both: true } });
+  });
+  $("mr-edit").addEventListener("click", () => { clearResult(); clearMc(); show("s-mc"); });
+  $("mr-new").addEventListener("click", () => { clearResult(); clearMc(); document.querySelector('[data-p="reset"]').click(); show("s-mc"); });
+  const viaNames = (path) => {
+    const by = new Map();
+    for (const e of path) if (G.name[e]) by.set(G.name[e], (by.get(G.name[e]) || 0) + G.len[e]);
+    return [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => meta.names[n]);
+  };
+  function renderPlan(d) {
+    $("mc-status").textContent = "";
+    if (!d.plans.length) { $("mc-status").textContent = "ما لقينا مسار بين النقطتين. جرّب نقطة على شارع رئيسي."; return; }
+    const m = state.mc, best = d.plans[0], W = meta.weight;
+    // map
+    const feats = [];
+    d.plans.slice(1).forEach((p) => feats.push({ type: "Feature", properties: { k: "alt" }, geometry: { type: "LineString", coordinates: p.path.flatMap((e) => coords(e)) } }));
+    feats.push({ type: "Feature", properties: { k: "best" }, geometry: { type: "LineString", coordinates: best.path.flatMap((e) => coords(e)) } });
+    map.getSource("mc").setData({ type: "FeatureCollection", features: feats });
+    const js = best.junctions.filter((j) => j.tls || j.names.length);
+    map.getSource("mcj").setData({ type: "FeatureCollection", features: js.map((j) => { const c = coords(best.path[j.i]); return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: c[c.length - 1] } }; }) });
+    const ch = [];
+    for (let e = 0; e < G.n; e++) { const dv = d.delta[e]; if (dv > Math.max(25, 3 * W) && G.cls[e] < 8) ch.push(line(e, { c: dv > 300 ? "#ff3b2f" : "#ff7a45", w: 2 + Math.min(5, dv / 120), a: dv })); }
+    map.getSource("chg").setData({ type: "FeatureCollection", features: ch });
+    map.getSource("q").setData(empty); detours = [];
+    const b = new maplibregl.LngLatBounds();
+    for (const f of feats) for (const c of f.geometry.coordinates) b.extend(c);
+    map.fitBounds(b, { padding: window.innerWidth > 900 ? { top: 90, bottom: 40, left: 30, right: 470 } : { top: 30, bottom: 30, left: 24, right: 24 }, maxZoom: 15, duration: 900 });
+    // text
+    const via = viaNames(best.path);
+    const startT = clockAt(m.hour, m.min * 60), endT = clockAt(m.hour, m.min * 60 + best.minutes * 60);
+    $("mr-sub").textContent = `من ${nameOf(m.a)} إلى ${nameOf(m.b)}، يتحرك ${startT} ويوصل ${endT} تقريباً، بسرعة ${ar(m.kmh)} كم/س`;
+    const roll = best.rolling, full = best.full;
+    const save = full && full.vh > 0 ? Math.round((1 - roll.vh / full.vh) * 100) : 0;
+    $("mr-head").textContent = `أفضل مسار عبر ${via.join(" ثم ")}: ${ar(best.lenM / 1000, 1)} كم في ${mins(best.minutes)}. الإغلاق المتتابع مع الموكب يكلّف الناس ${ar(Math.round(roll.vh))} ساعة تأخير${full ? `، مقابل ${ar(Math.round(full.vh))} ساعة لو انغلق المسار كله من البداية للنهاية${save > 0 ? `، يعني أقل بـ ${ar(save)}٪` : ""}` : ""}.`;
+    $("mk-j").textContent = ar(js.length);
+    $("mk-vh").textContent = ar(Math.round(roll.vh));
+    $("mk-aff").textContent = ar(Math.round(roll.aff));
+    $("mk-q").textContent = roll.q && roll.q.m > 20 ? meters(roll.q.m) : "لا يوجد";
+    const lead = m.lead, base = m.min * 60;
+    $("mr-sched").innerHTML = js.slice(0, 30).map((j, k) => {
+      const nm = j.names.length ? j.names.map((x) => meta.names[x]).slice(0, 2).join(" / ") : (j.tls ? "إشارة على " + nameOf(best.path[j.i]) : nameOf(best.path[j.i]));
+      return `<tr><td>${ar(k + 1)}</td><td>${nm}${j.tls ? " 🚦" : ""}</td><td>${clockAt(m.hour, base + j.at - lead)}</td><td>${clockAt(m.hour, base + j.at + 60)}</td></tr>`;
+    }).join("") || `<tr><td colspan="4">ما فيه تقاطعات رئيسية على المسار.</td></tr>`;
+    $("mr-routes").innerHTML = d.plans.map((p, i) => `<li class="${i ? "" : "best"}">عبر ${viaNames(p.path).slice(0, 2).join(" و")}: ${ar(p.lenM / 1000, 1)} كم، ${ar(p.junctions.filter((j) => j.tls || j.names.length).length)} تقاطع، تأخير ${ar(Math.round(p.rolling.vh))} ساعة على الناس${i ? "" : '<span class="tagb">المقترح</span>'}</li>`).join("");
+    show("s-mcr");
+  }
+
   // ------------------------------------------------------------ results
   let detours = [], animT = 0;
   function render(r, frame = true) {
@@ -332,12 +508,13 @@
       const up = dv > 0, mag = Math.min(1, Math.abs(dv) / 600);
       feats.push(line(e, { c: up ? (mag > 0.5 ? "#ff3b2f" : "#ff7a45") : "#3d8fd6", w: 2.5 + 5 * mag, a: Math.abs(dv) }));
     }
-    if (r.type === "rain") {
+    const isRain = r.type === "rain" || r.type === "flood";
+    if (isRain) {
       for (let e = 0; e < G.n; e++) if (G.cls[e] <= 4 && r.ratio[e] > 1.2) feats.push(line(e, { c: r.ratio[e] > 1.6 ? "#ff3b2f" : r.ratio[e] > 1.4 ? "#ff7a45" : "#f2c14e", w: r.ratio[e] > 1.6 ? 5 : 3.5 }));
     }
     map.getSource("chg").setData({ type: "FeatureCollection", features: feats });
-    const cut = r.type === "closure" || r.type === "motorcade" || r.type === "lane" || r.type === "works" ? selectedEdges() : [];
-    map.getSource("cut").setData({ type: "FeatureCollection", features: (r.type === "closure" || r.type === "motorcade") ? cut.map((e) => line(e)) : [] });
+    const cut = r.type === "flood" ? FLOOD.edges : r.type === "rain" ? [] : allPoints().flatMap((p) => p.edges);
+    map.getSource("cut").setData({ type: "FeatureCollection", features: (r.type === "closure" || r.type === "motorcade" || r.type === "flood") ? cut.map((e) => line(e)) : [] });
     map.getSource("sel").setData({ type: "FeatureCollection", features: (r.type === "lane" || r.type === "works") ? cut.map((e) => line(e)) : [] });
     map.getSource("q").setData({ type: "FeatureCollection", features: r.queues.filter((q) => q.m > 40).slice(0, 8).map((q) => {
       const c = coords(q.e); return { type: "Feature", properties: { m: q.m }, geometry: { type: "Point", coordinates: c[c.length - 1] } };
@@ -349,8 +526,10 @@
     });
 
     // text
-    const street = state.edges.length ? nameOf(state.edges[0]) : "حائل";
-    $("r-title").textContent = r.type === "rain" ? "مطر غزير على حائل" : `${TYPES[r.type]}: ${street}`;
+    const pts = allPoints();
+    const street = pts.length > 1 ? `${ar(pts.length)} نقاط` : pts.length ? pts[0].name : "حائل";
+    const RAINW = state.rainMm <= 2.5 ? "خفيف" : state.rainMm <= 7.6 ? "متوسط" : "غزير";
+    $("r-title").textContent = r.type === "rain" ? `مطر ${RAINW} على حائل` : r.type === "flood" ? `سيل وادي الأديرع ومطر ${RAINW}` : `${TYPES[r.type]}: ${street}`;
     $("r-sub").textContent = `${hourLabel(r.hour)} لمدة ${DUR[r.duration] || r.duration + " دقيقة"}`;
     const q0 = r.queues[0];
     const qName = (q) => { if (q.name) return meta.names[q.name]; for (let j = G.succOff[q.e]; j < G.succOff[q.e + 1]; j++) if (G.name[G.succ[j]]) return "تقاطع " + nameOf(G.succ[j]); return "أقرب تقاطع"; };
@@ -359,11 +538,12 @@
     $("k-vh").textContent = ar(Math.max(0, r.extraVehHours), r.extraVehHours < 10 ? 1 : 0);
     $("k-q").textContent = q0 && q0.m > 20 ? meters(q0.m) : "لا يوجد";
     let head;
-    if (r.type === "rain") head = `المطر يبطّئ المدينة كلها: كل سيارة تتأخر في المتوسط ${mins(Math.max(0, r.extraPerVehicleMin))}، والأشد على الطرق الرئيسية الملوّنة في الخريطة.`;
+    if (r.type === "flood") head = `الوادي يجري: أُغلقت ${ar(23)} معبراً أرضياً على ${FLOOD.names.map((x) => x.replace(" بن عبدالعزيز", "").replace(" بن عبدالله", "")).join(" و")} وغيرها، والجسور مفتوحة. ${ar(Math.round(r.affected))} سيارة كانت بتعبر الوادي خلال ساعة، تتأخر الوحدة ${mins(Math.max(0, r.extraPerAffectedMin))} في المتوسط وهي تدوّر على جسر${q0 && q0.m > 40 ? `، وأطول طابور حوالي ${meters(q0.m)} عند ${qName(q0)}` : ""}.`;
+    else if (r.type === "rain") head = `المطر يبطّئ المدينة كلها: كل سيارة تتأخر في المتوسط ${mins(Math.max(0, r.extraPerVehicleMin))}، والأشد على الطرق الرئيسية الملوّنة في الخريطة.`;
     else if (!r.affected) head = "ما فيه سيارات تمر بهذا المقطع في هذه الساعة حسب المحاكاة، فالأثر لا يُذكر. جرّب شارعاً رئيسياً أو ساعة ذروة.";
-    else head = `${ar(Math.round(r.affected))} سيارة كانت بتمر من هنا خلال ${DUR[r.duration] || r.duration + " دقيقة"}. ${r.type === "lane" || r.type === "works" ? "بعضها يكمل ببطء وبعضها يغيّر طريقه" : "كلها تتحول لطرق بديلة"}، وتتأخر السيارة المتأثرة ${mins(Math.max(0, r.extraPerAffectedMin))} في المتوسط${q0 && q0.m > 40 ? `، ويتكوّن طابور طوله حوالي ${meters(q0.m)} عند ${qName(q0)}` : ""}.`;
+    else head = `${ar(Math.round(r.affected))} سيارة كانت بتمر ${pts.length > 1 ? "من هالنقاط" : "من هنا"} خلال ${DUR[r.duration] || r.duration + " دقيقة"}. ${r.type === "lane" || r.type === "works" ? "بعضها يكمل ببطء وبعضها يغيّر طريقه" : "كلها تتحول لطرق بديلة"}، وتتأخر السيارة المتأثرة ${mins(Math.max(0, r.extraPerAffectedMin))} في المتوسط${q0 && q0.m > 40 ? `، ويتكوّن طابور طوله حوالي ${meters(q0.m)} عند ${qName(q0)}` : ""}.`;
     $("r-head").textContent = head;
-    $("k-aff-l").textContent = r.type === "rain" ? "سيارة في الشوارع" : "سيارة تأثرت";
+    $("k-aff-l").textContent = r.type === "rain" ? "سيارة في الشوارع" : r.type === "flood" ? "سيارة كانت بتعبر الوادي" : "سيارة تأثرت";
     $("k-min-l").textContent = r.type === "rain" ? "دقيقة تأخير لكل سيارة" : "دقيقة تأخير للسيارة المتأثرة";
     $("r-roads").innerHTML = r.topRoads.length
       ? r.topRoads.map(([nm, dv]) => `<li>${meta.names[nm] || "شارع"} <small>+${ar(dv >= 100 ? Math.round(dv / 10) * 10 : Math.round(dv))} سيارة/ساعة</small></li>`).join("")
