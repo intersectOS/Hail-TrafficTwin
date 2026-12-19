@@ -6,7 +6,7 @@ body.wi { margin: 0; background: var(--night); color: var(--ink); overflow: hidd
   padding: max(10px, env(safe-area-inset-top)) 14px 10px; color: #eef1ec;
   background: linear-gradient(rgba(23, 34, 39, 0.92), rgba(23, 34, 39, 0));
 }
-.wi-top h1 { font: 700 1.35rem/1.1 var(--kufi); margin: 0; }
+.wi-top h1 { font: 800 1.4rem/1.35 var(--kufi); margin: 0; }
 .wi-top p { margin: 0.1rem 0 0; font-size: 0.82rem; color: #cfd8d2; }
 .wi-back {
   width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%;
@@ -27,7 +27,7 @@ body.wi { margin: 0; background: var(--night); color: var(--ink); overflow: hidd
 .grab::after { content: ""; position: absolute; left: 10px; right: 10px; top: 9px; height: 5px; border-radius: 3px; background: #b9beb6; }
 .sheet.min { max-height: 24dvh; }
 #go { position: sticky; bottom: 0; box-shadow: 0 -10px 16px var(--basalt); }
-.sheet h2 { font: 600 1.25rem/1.35 var(--kufi); margin: 0; }
+.sheet h2 { font: 800 1.25rem/1.45 var(--kufi); margin: 0; }
 .sheet h3 { font-size: 0.95rem; margin: 0.9rem 0 0.4rem; color: var(--ink-2); font-weight: 600; }
 .hint { margin: 0.2rem 0 0.6rem; color: var(--ink-2); font-size: 0.92rem; }
 .status { margin: 0.6rem 0 0; font-size: 0.85rem; color: var(--ink-2); }
@@ -42,7 +42,7 @@ body.wi { margin: 0; background: var(--night); color: var(--ink); overflow: hidd
 .chip.wide { width: 100%; }
 .go {
   display: block; width: 100%; margin-top: 1.1rem; padding: 1rem; border: 0; border-radius: 999px; cursor: pointer;
-  background: var(--granite); color: #fff; font: 700 1.15rem/1 var(--kufi);
+  background: var(--granite); color: #fff; font: 700 1.15rem/1.3 var(--kufi);
 }
 .go:disabled { opacity: 0.5; cursor: default; }
 .go.ghost { background: transparent; color: var(--granite); border: 1.5px solid var(--granite); }

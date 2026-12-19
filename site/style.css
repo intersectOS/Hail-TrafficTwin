@@ -11,8 +11,8 @@
   --slow: #e2a93b;
   --jam: #c8483a;
   --measure: 34em;
-  --kufi: "Reem Kufi", "IBM Plex Sans Arabic", system-ui, sans-serif;
-  --body: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --kufi: "Tajawal", Tahoma, system-ui, sans-serif;
+  --body: "Tajawal", Tahoma, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -44,7 +44,7 @@ a:focus-visible, .btn:focus-visible { outline: 3px solid var(--slow); outline-of
   max-width: 44rem;
 }
 .hero h1 {
-  font: 700 clamp(2.9rem, 8vw, 6.2rem)/1.08 var(--kufi);
+  font: 800 clamp(2.7rem, 8vw, 5.8rem)/1.25 var(--kufi); padding-block: 0.1em;
   margin: 0 0 1.4rem;
   letter-spacing: 0;
   text-shadow: 0 2px 24px rgba(23, 34, 39, 0.9);
@@ -86,8 +86,8 @@ a:focus-visible, .btn:focus-visible { outline: 3px solid var(--slow); outline-of
 main { padding: 0 6vw; }
 .band { max-width: 64rem; margin: 0 auto; padding: 5.5rem 0 1rem; }
 .band + .band { border-top: 1px solid var(--line); }
-h2 { font: 600 clamp(1.8rem, 3.6vw, 2.6rem)/1.3 var(--kufi); margin: 0 0 1rem; }
-h3 { font: 600 1.2rem/1.5 var(--kufi); margin: 0 0 0.4rem; }
+h2 { font: 800 clamp(1.7rem, 3.6vw, 2.5rem)/1.4 var(--kufi); margin: 0 0 1rem; }
+h3 { font: 700 1.2rem/1.5 var(--kufi); margin: 0 0 0.4rem; }
 .intro { max-width: var(--measure); font-size: 1.15rem; color: var(--ink-2); margin: 0 0 2rem; }
 .intro em { font-style: normal; color: var(--granite); font-weight: 600; }
 .aside, .sub, .muted { color: var(--ink-2); }
@@ -115,7 +115,7 @@ ul.plain li:last-child { border-bottom: 0; }
 .steps li { counter-increment: s; }
 .steps li::before {
   content: counter(s, arabic-indic);
-  display: block; font: 700 2.4rem/1 var(--kufi); color: var(--granite); margin-bottom: 0.6rem;
+  display: block; font: 800 2.4rem/1.2 var(--kufi); color: var(--granite); margin-bottom: 0.6rem;
 }
 .steps p { margin: 0; color: var(--ink-2); font-size: 0.98rem; }
 
