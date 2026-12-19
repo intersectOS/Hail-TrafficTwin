@@ -1,0 +1,73 @@
+live-config: locked with a password
+roads: 5639 lines, 256 KB; results: 0 policies, 0 scenarios
+[36mvite v7.3.7 [32mbuilding client environment for production...[36m[39m
+transforming...
+[33mnode_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.[39m
+[33mnode_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.[39m
+[32m✓[39m 1797 modules transformed.
+rendering chunks...
+computing gzip size...
+[2m../_site/viewer/[22m[32mindex.html                     [39m[1m[2m    0.56 kB[22m[1m[22m[2m │ gzip:   0.37 kB[22m
+[2m../_site/viewer/[22m[2massets/[22m[35mindex-BeyE_reU.css      [39m[1m[2m   75.10 kB[22m[1m[22m[2m │ gzip:  11.56 kB[22m
+[2m../_site/viewer/[22m[2massets/[22m[36mexpression-Bl_GL2tO.js  [39m[1m[2m    1.19 kB[22m[1m[22m[2m │ gzip:   0.51 kB[22m
+[2m../_site/viewer/[22m[2massets/[22m[36mindex-hv74N56s.js       [39m[1m[2m   16.68 kB[22m[1m[22m[2m │ gzip:   4.96 kB[22m
+[2m../_site/viewer/[22m[2massets/[22m[36mindex-DCWexzy9.js       [39m[1m[2m   18.97 kB[22m[1m[22m[2m │ gzip:   6.63 kB[22m
+[2m../_site/viewer/[22m[2massets/[22m[36mindex-Cb5KQWVY.js       [39m[1m[2m   44.60 kB[22m[1m[22m[2m │ gzip:  15.82 kB[22m
+[2m../_site/viewer/[22m[2massets/[22m[36mindex-oKqhxXl4.js       [39m[1m[2m2,245.11 kB[22m[1m[22m[2m │ gzip: 628.57 kB[22m
+[32m✓ built in 6.29s[39m
+/home/runner/work/Hail-TrafficTwin/Hail-TrafficTwin/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+{
+ "runs": 0,
+ "networks": 0,
+ "bytes": 244057,
+ "largest": [
+  [
+   "geo/buildings.json",
+   161938
+  ],
+  [
+   "geo/districts.json",
+   82117
+  ],
+  [
+   "runs.json",
+   2
+  ]
+ ]
+}
+/home/runner/work/Hail-TrafficTwin/Hail-TrafficTwin/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+{"stories": [], "kb": 0}
+/home/runner/work/Hail-TrafficTwin/Hail-TrafficTwin/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+{"playable": []}
+TrafficTwin demo runs [synthetic demand, uncalibrated]
+  events: running ...
+/home/runner/work/Hail-TrafficTwin/Hail-TrafficTwin/.venv/lib/python3.12/site-packages/sumolib/net/__init__.py:388: UserWarning: Module 'rtree' not available. Using brute-force fallback.
+  warnings.warn("Module 'rtree' not available. Using brute-force fallback.")
+  events: 8.6 s -> demo_events-demo-s1-984847d9
+  evacuation: running ...
+  evacuation: 18.5 s -> evac_demo-demo-s1-84473d40
+/home/runner/work/Hail-TrafficTwin/Hail-TrafficTwin/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+{"playable": [{"id": "demo_events", "kind": "scenario", "t_event": 60.0, "sides": ["scen", "base"], "kb": 319}, {"id": "evac_demo", "kind": "evacuation", "t_event": 300.0, "sides": ["scen", "base"], "kb": 912}]}
+{"baseline": null, "agreement_15pct": null, "model_over_tomtom_median": null, "corridors": 202}
+[1;33mUsage: [0m[1mpython [0m[1;32m-m[0m[1m scripts.hail.whatif_data [OPTIONS][0m
+[2mTry [0m[2;34m'python [0m[1;2;34m-m[0m[2;34m scripts.hail.whatif_data [0m[1;2;34m-[0m[1;2;34m-help[0m[2;34m'[0m[2m for help.[0m
+[31m╭─[0m[31m Error [0m[31m─────────────────────────────────────────────────────────────────────[0m[31m─╮[0m
+[31m│[0m Invalid value: no weekday baseline with routes under runs                    [31m│[0m
+[31m╰──────────────────────────────────────────────────────────────────────────────╯[0m
+what-if data skipped (no city baseline routes)
+site built in /home/runner/work/Hail-TrafficTwin/Hail-TrafficTwin/_site (6.9M)
+restored site data from site-data
