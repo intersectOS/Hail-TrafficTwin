@@ -71,3 +71,9 @@ body.wi { margin: 0; background: var(--night); color: var(--ink); overflow: hidd
 #presets { margin-bottom: 0.2rem; }
 #presets .chip { font-size: 0.9rem; padding: 0.6rem 0.85rem; }
 .sheet h2, .sheet h3, .wi-top h1 { padding-block: 0.15em; overflow: visible; }
+.chips.row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 0.3rem; margin-inline: -16px; padding-inline: 16px; }
+.chips.row::-webkit-scrollbar { display: none; }
+.chips.row .chip { flex: none; white-space: nowrap; }
+.chip.rain { margin-top: 0.3rem; }
+#s-pick h2 { font-size: 1.15rem; }
+@media (min-width: 900px) { .chips.row { flex-wrap: wrap; overflow: visible; } }

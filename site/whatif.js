@@ -30,13 +30,13 @@
     if (!KEY) { $("live-dot").classList.add("off"); $("live-dot").textContent = "بدون بث"; return; }
     if (map.getLayer("live")) { map.removeLayer("live"); map.removeSource("live"); }
     map.addSource("live", { type: "raster", tiles: [flowUrl()], tileSize: 512 });
-    map.addLayer({ id: "live", type: "raster", source: "live", paint: { "raster-opacity": 1, "raster-saturation": 0.5, "raster-contrast": 0.3, "raster-brightness-min": 0.1 } }, map.getLayer("chg") ? "chg" : undefined);
+    map.addLayer({ id: "live", type: "raster", source: "live", paint: { "raster-opacity": 1, "raster-saturation": 0.15, "raster-contrast": 0.15 } }, map.getLayer("chg") ? "chg" : undefined);
     const d = new Date();
     $("wi-clock").textContent = `زحمة حائل الآن من TomTom · ${d.toLocaleTimeString("ar-SA", { hour: "numeric", minute: "2-digit" })}`;
   }
   const empty = { type: "FeatureCollection", features: [] };
   map.on("load", () => {
-    addLive();
+    addLive(); pad();
     setInterval(addLive, 120000);
     for (const id of ["sel", "chg", "cut", "q", "dots"]) map.addSource(id, { type: "geojson", data: empty });
     map.addLayer({ id: "chg", type: "line", source: "chg", layout: { "line-cap": "round", "line-join": "round" },
@@ -137,7 +137,11 @@
 
   // ------------------------------------------------------------ state and steps
   const state = { edges: [], type: "closure", dir: "one", hour: hailHour(), dur: 30, lngLat: null };
-  const show = (id) => { for (const s of ["s-pick", "s-event", "s-result"]) $(s).hidden = s !== id; $("sheet").classList.remove("min"); $("sheet").scrollTop = 0; };
+  const show = (id) => { for (const s of ["s-pick", "s-event", "s-result"]) $(s).hidden = s !== id; $("sheet").classList.remove("min"); $("sheet").scrollTop = 0; requestAnimationFrame(pad); };
+  // keep the map's centre above the sheet on phones
+  const pad = () => { if (window.innerWidth < 900) map.setPadding({ top: 70, bottom: Math.min($("sheet").offsetHeight, window.innerHeight * 0.62), left: 0, right: 0 }); };
+  window.addEventListener("resize", pad);
+  document.querySelector(".grab").addEventListener("click", () => setTimeout(pad, 50));
   // tap the handle to fold the sheet down and see more of the map
   document.querySelector(".grab").addEventListener("click", () => $("sheet").classList.toggle("min"));
   function chips(groupId, key, cast = (x) => x) {
@@ -290,7 +294,7 @@
     const b = new maplibregl.LngLatBounds();
     for (const f of feats.slice(0, 400)) for (const c of f.geometry.coordinates) b.extend(c);
     for (const e of cut) for (const c of coords(e)) b.extend(c);
-    if (!b.isEmpty()) map.fitBounds(b, { padding: { top: 90, bottom: Math.round(window.innerHeight * 0.55), left: 30, right: window.innerWidth > 900 ? 440 : 30 }, maxZoom: 15.5, duration: 900 });
+    if (!b.isEmpty()) map.fitBounds(b, { padding: window.innerWidth > 900 ? { top: 90, bottom: 40, left: 30, right: 470 } : { top: 30, bottom: 30, left: 24, right: 24 }, maxZoom: 15.5, duration: 900 });
   }
 
   // detour dots move along the new routes

@@ -127,7 +127,7 @@
       liveMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
       liveMap.on("load", () => {
         liveMap.addSource("flow", { type: "raster", tiles: [flowUrl()], tileSize: 512 });
-        liveMap.addLayer({ id: "flow", type: "raster", source: "flow", paint: { "raster-opacity": 1, "raster-saturation": 0.5, "raster-contrast": 0.3, "raster-brightness-min": 0.1 } });
+        liveMap.addLayer({ id: "flow", type: "raster", source: "flow", paint: { "raster-opacity": 1, "raster-saturation": 0.15, "raster-contrast": 0.15 } });
         stamp();
       });
     } else { liveMap.resize(); }
@@ -137,7 +137,7 @@
       // re-add the source so the tiles are fetched again (TomTom refreshes flow about every minute)
       liveMap.removeLayer("flow"); liveMap.removeSource("flow");
       liveMap.addSource("flow", { type: "raster", tiles: [flowUrl()], tileSize: 512 });
-      liveMap.addLayer({ id: "flow", type: "raster", source: "flow", paint: { "raster-opacity": 1, "raster-saturation": 0.5, "raster-contrast": 0.3, "raster-brightness-min": 0.1 } });
+      liveMap.addLayer({ id: "flow", type: "raster", source: "flow", paint: { "raster-opacity": 1, "raster-saturation": 0.15, "raster-contrast": 0.15 } });
       stamp();
     }, 120000);
   }
