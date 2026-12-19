@@ -418,12 +418,12 @@
     }
     return best;
   }
-  function setMcPoint(which, ll) {
+  function setMcPoint(which, ll, label) {
     const e = nearestMajor(ll);
     if (e < 0) return;
     const at = midOf(e);
-    if (which === "a") { state.mc.a = e; mkA && mkA.remove(); mkA = marker("a", "أ", at); $("mc-a").textContent = nameOf(e); $("mc-a").className = "set"; }
-    else { state.mc.b = e; mkB && mkB.remove(); mkB = marker("b", "ب", at); $("mc-b").textContent = nameOf(e); $("mc-b").className = "set"; }
+    if (which === "a") { state.mc.a = e; mkA && mkA.remove(); mkA = marker("a", "أ", at); $("mc-a").textContent = label || nameOf(e); $("mc-a").className = "set"; state.mc.aName = label || nameOf(e); }
+    else { state.mc.b = e; mkB && mkB.remove(); mkB = marker("b", "ب", at); $("mc-b").textContent = label || nameOf(e); $("mc-b").className = "set"; state.mc.bName = label || nameOf(e); }
     $("mc-go").disabled = !(state.mc.a >= 0 && state.mc.b >= 0);
     if (state.mc.a >= 0 && state.mc.b >= 0) {
       const b = new maplibregl.LngLatBounds(); b.extend([G.mid[2 * state.mc.a], G.mid[2 * state.mc.a + 1]]); b.extend([G.mid[2 * state.mc.b], G.mid[2 * state.mc.b + 1]]);
@@ -441,9 +441,9 @@
   }
   function paintMc() { if (mkA) mkA.addTo(map); if (mkB) mkB.addTo(map); }
   $("mc-presets").querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
-    if (b.dataset.p === "airport-a") { setMcPoint("a", AIRPORT); map.flyTo({ center: [AIRPORT.lng, AIRPORT.lat], zoom: 13 }); }
-    else if (b.dataset.p === "airport-b") setMcPoint("b", AIRPORT);
-    else if (b.dataset.p === "centre-b") busiest(meta.names.indexOf("طريق الملك عبدالعزيز")).then((e) => { if (e >= 0) setMcPoint("b", midOf(e)); });
+    if (b.dataset.p === "airport-a") { setMcPoint("a", AIRPORT, "مطار حائل"); map.flyTo({ center: [AIRPORT.lng, AIRPORT.lat], zoom: 13 }); }
+    else if (b.dataset.p === "airport-b") setMcPoint("b", AIRPORT, "مطار حائل");
+    else if (b.dataset.p === "centre-b") busiest(meta.names.indexOf("طريق الملك عبدالعزيز")).then((e) => { if (e >= 0) setMcPoint("b", midOf(e), "وسط حائل، طريق الملك عبدالعزيز"); });
     else { state.mc.a = state.mc.b = -1; mkA && mkA.remove(); mkB && mkB.remove(); mkA = mkB = null; $("mc-a").textContent = "اضغط على الخريطة"; $("mc-b").textContent = "بعدها اضغط النقطة الثانية"; $("mc-a").className = $("mc-b").className = ""; $("mc-go").disabled = true; clearResult(); clearMc(); }
   }));
   $("mc-go").addEventListener("click", () => {
@@ -480,7 +480,7 @@
     // text
     const via = viaNames(best.path);
     const startT = clockAt(m.hour, m.min * 60), endT = clockAt(m.hour, m.min * 60 + best.minutes * 60);
-    $("mr-sub").textContent = `من ${nameOf(m.a)} إلى ${nameOf(m.b)}، يتحرك ${startT} ويوصل ${endT} تقريباً، بسرعة ${ar(m.kmh)} كم/س`;
+    $("mr-sub").textContent = `من ${m.aName || nameOf(m.a)} إلى ${m.bName || nameOf(m.b)}، يتحرك ${startT} ويوصل ${endT} تقريباً، بسرعة ${ar(m.kmh)} كم/س`;
     const roll = best.rolling, full = best.full;
     const save = full && full.vh > 0 ? Math.round((1 - roll.vh / full.vh) * 100) : 0;
     $("mr-head").textContent = `أفضل مسار عبر ${via.join(" ثم ")}: ${ar(best.lenM / 1000, 1)} كم في ${mins(best.minutes)}. الإغلاق المتتابع مع الموكب يكلّف الناس ${ar(Math.round(roll.vh))} ساعة تأخير${full ? `، مقابل ${ar(Math.round(full.vh))} ساعة لو انغلق المسار كله من البداية للنهاية${save > 0 ? `، يعني أقل بـ ${ar(save)}٪` : ""}` : ""}.`;
