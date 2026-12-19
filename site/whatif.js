@@ -493,11 +493,12 @@
     const routeName = (i) => { for (let k = i; k >= 0; k--) if (G.name[best.path[k]]) return nameOf(best.path[k]); return "مسار الموكب"; };
     const rows = [];
     for (const j of js) {
-      const nm = j.names.length ? j.names.map((x) => meta.names[x]).slice(0, 2).join(" / ") : `إشارة على ${routeName(j.i)}`;
+      const names = j.names.map((x) => meta.names[x]);
       const last = rows[rows.length - 1];
-      if (last && last.nm === nm && j.at - last.to < 90) { last.to = j.at; last.n++; last.tls = last.tls || j.tls; }
-      else rows.push({ nm, from: j.at, to: j.at, n: 1, tls: j.tls });
+      if (last && j.at - last.to < 45) { last.to = j.at; last.n++; last.tls = last.tls || j.tls; for (const x of names) if (!last.names.includes(x)) last.names.push(x); }
+      else rows.push({ names, from: j.at, to: j.at, n: 1, tls: j.tls, on: routeName(j.i) });
     }
+    for (const r of rows) r.nm = r.names.length ? r.names.slice(0, 2).join(" و") : `تقاطع ${r.tls ? "بإشارة" : "فرعي"} على ${r.on}`;
     $("mr-sched").innerHTML = rows.slice(0, 30).map((r, k) => `<tr><td>${ar(k + 1)}</td><td>${r.nm}${r.n > 1 ? ` <small>(${ar(r.n)} تقاطعات)</small>` : ""}${r.tls ? " 🚦" : ""}</td><td>${clockAt(m.hour, base + r.from - lead)}</td><td>${clockAt(m.hour, base + r.to + 60)}</td></tr>`).join("") || `<tr><td colspan="4">ما فيه تقاطعات رئيسية على المسار.</td></tr>`;
     $("mr-routes").innerHTML = d.plans.map((p, i) => `<li class="${i ? "" : "best"}">عبر ${viaNames(p.path).slice(0, 2).join(" و")}: ${ar(p.lenM / 1000, 1)} كم، ${ar(p.junctions.filter((j) => j.tls || j.names.length).length)} تقاطع، تأخير ${ar(Math.round(p.rolling.vh))} ساعة على الناس${i ? "" : '<span class="tagb">المقترح</span>'}</li>`).join("");
     show("s-mcr");
