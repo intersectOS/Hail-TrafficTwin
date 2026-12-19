@@ -10,7 +10,14 @@
     const apply = () => {
       for (const l of map.getStyle().layers || []) {
         if (l.type !== "symbol" || !l.layout || !l.layout["text-field"]) continue;
-        try { map.setLayoutProperty(l.id, "text-field", ["coalesce", ["get", "name:ar"], ["get", "name"]]); } catch { /* layer without names */ }
+        try {
+          map.setLayoutProperty(l.id, "text-field", ["coalesce", ["get", "name:ar"], ["get", "name"]]);
+          // brighter labels with a dark halo so street names read over the traffic colours
+          map.setPaintProperty(l.id, "text-color", "#eef1ec");
+          map.setPaintProperty(l.id, "text-halo-color", "rgba(10, 16, 18, 0.95)");
+          map.setPaintProperty(l.id, "text-halo-width", 1.6);
+          if (/road|street|transportation/i.test(l.id)) map.setLayoutProperty(l.id, "text-size", ["interpolate", ["linear"], ["zoom"], 12, 11, 15, 14, 17, 16]);
+        } catch { /* layer without names */ }
       }
     };
     if (map.isStyleLoaded()) apply(); else map.once("load", apply);
