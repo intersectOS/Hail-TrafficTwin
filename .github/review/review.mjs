@@ -13,11 +13,22 @@ async function page(name) {
   p.on("pageerror", (e) => log.push(`[${name}] pageerror: ${e.message.slice(0, 300)}`));
   p.on("requestfailed", (r) => log.push(`[${name}] failed: ${r.url().replace(/key=[^&]+/, "key=K").slice(0, 200)} ${r.failure()?.errorText}`));
   p.on("response", (r) => { if (r.status() >= 400) log.push(`[${name}] HTTP ${r.status()}: ${r.url().replace(/key=[^&]+/, "key=K").slice(0, 200)}`); });
+  const goto = p.goto.bind(p);
+  p.goto = async (u, o) => { const r = await goto(u, o); await login(p); return r; };
   return p;
 }
+async function login(p) {
+  if (!(await p.$(".gate input"))) return;
+  if (!process.env.SITE_PASSWORD) { log.push("gate shown but no password"); return; }
+  await p.type(".gate input", process.env.SITE_PASSWORD); await p.click(".gate button");
+  await p.waitForSelector(".gate", { hidden: true, timeout: 15000 }).catch(() => log.push("login failed"));
+  await wait(3000);
+}
 const shot = (p, f, full = false) => p.screenshot({ path: `${OUT}/${f}.png`, fullPage: full });
+const goto0 = (p, u) => Object.getPrototypeOf(p).goto.call(p, u, { waitUntil: "networkidle2", timeout: 60000 });
 const step = async (n, fn) => { try { await fn(); log.push(`OK ${n}`); } catch (e) { log.push(`FAIL ${n}: ${e.message.slice(0, 300)}`); } };
 
+await step("gate", async () => { const p = await page("gate"); await goto0(p, SITE); await wait(2000); await shot(p, "00-gate"); log.push("gate visible: " + !!(await p.$(".gate"))); });
 await step("index", async () => { const p = await page("index"); await p.goto(SITE, { waitUntil: "networkidle2", timeout: 60000 }); await wait(3000); await shot(p, "01-index-top"); for (let i = 1; i <= 6; i++) { await p.evaluate((k) => scrollTo(0, k * 800), i); await wait(700); await shot(p, `02-index-${i}`); }
   log.push("index overflow: " + await p.evaluate(() => document.documentElement.scrollWidth + " vs " + innerWidth)); });
 await step("try", async () => { const p = await page("try"); await p.goto(SITE + "try.html", { waitUntil: "networkidle2", timeout: 90000 }); await wait(8000); await shot(p, "03-try");

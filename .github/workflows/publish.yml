@@ -61,6 +61,7 @@ jobs:
         env:
           TT_RUNS_READONLY: "0"
           TOMTOM_KEY: ${{ secrets.TOMTOM_KEY }}
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
         run: |
           mkdir -p publog
           ls -la runs > publog/runs.txt 2>&1 || true

@@ -14,6 +14,10 @@ const BPR_A = 0.15, BPR_B = 4;
 const ITER = 5;              // successive-averages iterations
 const RAIN = { speed: 0.85, cap: 0.85 }; // heavy rain (same factors as sim/events/weather.yaml order)
 const WORKS = { speed: 0.6 };            // roadworks: one lane less, 60 % of the limit
+// live traffic (TomTom current / free-flow speed on the streets around the event): the street keeps
+// that share of its free speed, and a slowed street has less spare capacity (A-wif-004)
+const LIVE_CAP_FLOOR = 0.6, LIVE_SLOW = 0.9;
+let LIVE = null; // per-edge speed factor for the current run, 1 = as the model
 
 let G = null, R = null, hour = -1;
 
@@ -57,11 +61,12 @@ function parseRoutes(buf) {
 // ---------------------------------------------------------------- link model
 function capacity(e, mod) {
   let c = CAP[G.cls[e]] * Math.max(G.lanes[e], 1);
+  if (LIVE && LIVE[e] < LIVE_SLOW) c *= Math.max(LIVE_CAP_FLOOR, LIVE[e]);
   if (G.tls[e]) c *= SIGNAL_CAP;
   if (mod) c *= mod.cap;
   return c;
 }
-function freeTime(e, mod) { return G.len[e] / Math.max(G.spd[e] * (mod ? mod.speed : 1), 0.5); }
+function freeTime(e, mod) { return G.len[e] / Math.max(G.spd[e] * (mod ? mod.speed : 1) * (LIVE ? LIVE[e] : 1), 0.5); }
 function cost(e, v, mods, durS) {
   const md = mods.get(e);
   if (md && md.blocked) return Infinity;
@@ -113,6 +118,8 @@ function run(ev) {
   const t0 = performance.now();
   const n = G.n, W = G.weight;
   const durS = ev.duration * 60;
+  LIVE = null;
+  if (ev.live && ev.live.length) { LIVE = new Float32Array(n).fill(1); for (const [e, f] of ev.live) LIVE[e] = Math.max(0.05, Math.min(1, f)); }
   const mods = new Map();
   for (const e of ev.edges || []) {
     if (ev.type === "closure" || ev.type === "motorcade") mods.set(e, { blocked: true });

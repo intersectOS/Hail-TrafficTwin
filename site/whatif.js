@@ -232,24 +232,97 @@
   $("r-edit").addEventListener("click", () => { clearResult(); show(state.edges.length ? "s-event" : "s-pick"); });
   $("r-new").addEventListener("click", () => { clearResult(); state.edges = []; paintSelection(); show("s-pick"); });
   let busy = false, lastType = "closure";
+  // ---------------------------------------------------------- live speeds around the event
+  // TomTom flowSegmentData gives the current and free-flow speed of the road segment at a point,
+  // with the segment's shape; every model edge lying on that shape takes current / free-flow.
+  const liveCache = new Map();
+  async function liveRead(lng, lat) {
+    const k = lng.toFixed(4) + "," + lat.toFixed(4), hit = liveCache.get(k);
+    if (hit && Date.now() - hit.t < 120000) return hit.d;
+    const u = `https://api.tomtom.com/traffic/services/4/flowSegmentData/relative0/10/json?key=${KEY}&point=${lat.toFixed(5)},${lng.toFixed(5)}&unit=KMPH`;
+    const f = (await (await fetch(u)).json()).flowSegmentData;
+    const d = f ? { cur: f.currentSpeed, free: f.freeFlowSpeed, closed: !!f.roadClosure, pts: (f.coordinates?.coordinate || []).map((c) => [c.longitude, c.latitude]) } : null;
+    liveCache.set(k, { t: Date.now(), d });
+    return d;
+  }
+  const midOf = (e) => ({ lng: G.mid[2 * e], lat: G.mid[2 * e + 1] });
+  function edgesOnShape(pts) {
+    const out = new Set();
+    for (const [x, y] of pts) {
+      const cx = Math.floor(x / G.cell), cy = Math.floor(y / G.cell);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const e of G.grid.get(cx + dx + ":" + (cy + dy)) || []) {
+        if (G.cls[e] >= 7 || out.has(e)) continue;
+        if (Math.hypot((G.mid[2 * e] - x) * 98000, (G.mid[2 * e + 1] - y) * 111000) < 35) out.add(e);
+      }
+    }
+    return out;
+  }
+  async function liveFactors(points) {
+    const segs = await Promise.all(points.slice(0, 10).map((p) => liveRead(p.lng, p.lat).catch(() => null)));
+    const f = new Map();
+    let slow = 0, read = 0;
+    for (const d of segs) {
+      if (!d || !d.free || !d.pts.length) continue;
+      read++;
+      const r = d.closed ? 0.05 : Math.min(1, d.cur / d.free);
+      if (r < 0.9) slow++;
+      for (const e of edgesOnShape(d.pts)) f.set(e, Math.min(f.get(e) ?? 1, r));
+    }
+    return { list: [...f.entries()], read, slow };
+  }
+  function livePoints(r) {
+    const pts = [];
+    if (state.lngLat && r.type !== "rain") pts.push(state.lngLat);
+    const names = r.type === "rain" ? PRESETS.map(([, nm]) => meta.names.indexOf(nm)).filter((i) => i > 0) : r.topRoads.map(([nm]) => nm);
+    for (const nm of names.slice(0, 6)) {
+      let best = -1;
+      for (let e = 0; e < G.n; e++) if (G.name[e] === nm && (best < 0 || Math.abs(r.delta[e]) > Math.abs(r.delta[best]) || (r.type === "rain" && G.lanes[e] > G.lanes[best]))) best = e;
+      if (best >= 0) pts.push(midOf(best));
+    }
+    for (const q of r.queues.slice(0, 2)) pts.push(midOf(q.e));
+    return pts;
+  }
+
+  let phase = "model", liveInfo = null, lastEvent = null;
   function runEvent(type) {
     if (busy || !G) return;
-    busy = true; lastType = type;
+    busy = true; lastType = type; phase = "model"; liveInfo = null;
     $("go").disabled = true; $("go").textContent = "يحسب…";
     const edges = type === "rain" ? [] : selectedEdges();
-    worker.postMessage({ cmd: "run", base: BASE, hour: state.hour, event: { type, edges, duration: state.dur } });
+    lastEvent = { type, edges, duration: state.dur };
+    worker.postMessage({ cmd: "run", base: BASE, hour: state.hour, event: lastEvent });
+  }
+  async function liveRerun(r) {
+    if (!KEY || state.hour !== hailHour()) {
+      $("r-live").textContent = KEY ? "محسوبة على الزحمة المعتادة لهذه الساعة. اختر «الآن» عشان تنحسب على زحمة حائل الحية." : "";
+      $("r-live").className = "livebar"; $("r-live").hidden = !KEY; return;
+    }
+    $("r-live").textContent = "يقرأ الزحمة الحية حول الحدث من TomTom…"; $("r-live").className = "livebar wait"; $("r-live").hidden = false;
+    const lf = await liveFactors(livePoints(r));
+    if (!lf.read) { $("r-live").textContent = "تعذّرت قراءة الزحمة الحية الآن، فالنتيجة على الزحمة المعتادة لهذه الساعة."; $("r-live").className = "livebar"; return; }
+    liveInfo = lf; phase = "live"; busy = true;
+    worker.postMessage({ cmd: "run", base: BASE, hour: state.hour, event: { ...lastEvent, live: lf.list } });
   }
   worker.onmessage = (m) => {
     const d = m.data;
     if (d.cmd === "ready") { $("engine-status").textContent = "جاهز."; return; }
     if (d.cmd === "error") { busy = false; $("go").disabled = false; $("go").textContent = "شغّل المحاكاة"; $("engine-status").textContent = "تعذّر الحساب: " + d.message; return; }
-    if (d.cmd === "result") { busy = false; $("go").disabled = false; $("go").textContent = "شغّل المحاكاة"; render(d.res); }
+    if (d.cmd === "result") {
+      busy = false; $("go").disabled = false; $("go").textContent = "شغّل المحاكاة";
+      if (phase === "model") { render(d.res, true); liveRerun(d.res); }
+      else {
+        render(d.res, false);
+        const { read, slow } = liveInfo;
+        $("r-live").textContent = `محسوبة على زحمة حائل الحية الآن: قرأنا ${ar(read)} ${read > 10 ? "مقطعاً" : read > 2 ? "مقاطع" : "مقطع"} من TomTom حول الحدث، ${slow ? `${ar(slow)} منها فيها تباطؤ الحين` : "وكلها سالكة الحين"}.`;
+        $("r-live").className = "livebar on"; $("r-live").hidden = false;
+      }
+    }
   };
   worker.postMessage({ cmd: "init", base: BASE });
 
   // ------------------------------------------------------------ results
   let detours = [], animT = 0;
-  function render(r) {
+  function render(r, frame = true) {
     const W = meta.weight;
     const feats = [];
     const thr = Math.max(25, 3 * W);
@@ -301,7 +374,7 @@
     const strong = feats.slice().sort((x, y) => (y.properties.a || 0) - (x.properties.a || 0)).slice(0, r.type === "rain" ? 400 : 60);
     for (const f of strong) for (const c of f.geometry.coordinates) b.extend(c);
     for (const e of cut) for (const c of coords(e)) b.extend(c);
-    if (!b.isEmpty()) map.fitBounds(b, { padding: window.innerWidth > 900 ? { top: 90, bottom: 40, left: 30, right: 470 } : { top: 30, bottom: 30, left: 24, right: 24 }, maxZoom: 15.5, duration: 900 });
+    if (frame && !b.isEmpty()) map.fitBounds(b, { padding: window.innerWidth > 900 ? { top: 90, bottom: 40, left: 30, right: 470 } : { top: 30, bottom: 30, left: 24, right: 24 }, maxZoom: 15.5, duration: 900 });
   }
 
   // detour dots move along the new routes

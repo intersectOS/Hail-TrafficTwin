@@ -77,3 +77,7 @@ body.wi { margin: 0; background: var(--night); color: var(--ink); overflow: hidd
 .chip.rain { margin-top: 0.3rem; }
 #s-pick h2 { font-size: 1.15rem; }
 @media (min-width: 900px) { .chips.row { flex-wrap: wrap; overflow: visible; } }
+.livebar { margin: 0.5rem 0 0; padding: 0.5rem 0.75rem; border-radius: 8px; background: var(--paper); font-size: 0.9rem; color: var(--ink-2); }
+.livebar.on { background: #e5f2ea; color: #1d5c3a; font-weight: 500; }
+.livebar.on::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #2e9a5c; margin-inline-end: 0.4rem; vertical-align: middle; animation: wi-blink 1.4s infinite; }
+.livebar.wait { opacity: 0.8; }

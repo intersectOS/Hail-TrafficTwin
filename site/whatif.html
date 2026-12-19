@@ -76,6 +76,7 @@
         <div><h2 id="r-title">النتيجة</h2><p id="r-sub" class="hint"></p></div>
         <button type="button" class="link" id="r-edit">عدّل</button>
       </div>
+      <p class="livebar" id="r-live" hidden></p>
       <p class="headline" id="r-head"></p>
       <div class="kpis">
         <div><b id="k-aff">·</b><span id="k-aff-l">سيارة تأثرت</span></div>
@@ -87,7 +88,7 @@
       <h3>وين راحت السيارات</h3>
       <ol class="roads" id="r-roads"></ol>
       <button type="button" class="go ghost" id="r-new">حدث جديد</button>
-      <p class="fine">تقدير سريع مبني على حركة حائل في المحاكاة لهذه الساعة: السيارات اللي يمر طريقها بالشارع تعيد اختيار أقصر طريق بديل، وتُحسب زحمة الطرق البديلة وطوابيرها طوال مدة الحدث. طلب مروري مُركّب، قيد المعايرة. الزحمة الحالية على الخريطة © TomTom.</p>
+      <p class="fine">تقدير سريع مبني على حركة حائل في المحاكاة لهذه الساعة: السيارات اللي يمر طريقها بالشارع تعيد اختيار أقصر طريق بديل، وتُحسب زحمة الطرق البديلة وطوابيرها طوال مدة الحدث. طلب مروري مُركّب، قيد المعايرة. الزحمة الحالية على الخريطة، وسرعات الشوارع حول الحدث لما تختار «الآن»، من TomTom مباشرة.</p>
     </div>
   </section>
 
@@ -95,6 +96,7 @@
 
   <script src="live-config.js"></script>
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="whatif.js" defer></script>
+  <script src="gate.js"></script>
+  <script data-gated="whatif.js"></script>
 </body>
 </html>

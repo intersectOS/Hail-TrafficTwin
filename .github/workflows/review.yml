@@ -20,7 +20,7 @@ jobs:
         run: |
           cd .github/review && npm init -y >/dev/null && npm i puppeteer@23.11.1 >/dev/null 2>&1
           sleep 30
-          node review.mjs || true
+          SITE_PASSWORD="${{ secrets.SITE_PASSWORD }}" node review.mjs || true
       - name: Push screenshots to the review branch
         run: |
           cd .github/review/shots
