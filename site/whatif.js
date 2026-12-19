@@ -16,7 +16,7 @@
     if (v === 2) return "دقيقتين";
     return `${ar(v, 1)} ${Number.isInteger(v) && v >= 3 && v <= 10 ? "دقائق" : "دقيقة"}`;
   };
-  const meters = (m) => `${ar(m >= 1000 ? Math.round(m / 50) * 50 : Math.round(m / 10) * 10)} متر`;
+  const meters = (m) => (m > 3000 ? "أكثر من ٣ كم" : `${ar(m >= 1000 ? Math.round(m / 50) * 50 : Math.round(m / 10) * 10)} متر`);
   const TYPES = { closure: "حادث يغلق الطريق", lane: "حادث يغلق مساراً", motorcade: "إغلاق لموكب", works: "حفريات", rain: "مطر", flood: "سيل وادي الأديرع" };
   const clockAt = (h, sec) => { const t = h * 3600 + sec, hh = Math.floor(t / 3600) % 24, mm = Math.floor((t % 3600) / 60); return `${hh % 12 || 12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "ص" : "م"}`; };
   const DUR = { 15: "ربع ساعة", 30: "نص ساعة", 60: "ساعة", 120: "ساعتين" };
@@ -443,6 +443,7 @@
   $("mc-presets").querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.p === "airport-a") { setMcPoint("a", AIRPORT); map.flyTo({ center: [AIRPORT.lng, AIRPORT.lat], zoom: 13 }); }
     else if (b.dataset.p === "airport-b") setMcPoint("b", AIRPORT);
+    else if (b.dataset.p === "centre-b") busiest(meta.names.indexOf("طريق الملك عبدالعزيز")).then((e) => { if (e >= 0) setMcPoint("b", midOf(e)); });
     else { state.mc.a = state.mc.b = -1; mkA && mkA.remove(); mkB && mkB.remove(); mkA = mkB = null; $("mc-a").textContent = "اضغط على الخريطة"; $("mc-b").textContent = "بعدها اضغط النقطة الثانية"; $("mc-a").className = $("mc-b").className = ""; $("mc-go").disabled = true; clearResult(); clearMc(); }
   }));
   $("mc-go").addEventListener("click", () => {

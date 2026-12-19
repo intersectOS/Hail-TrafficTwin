@@ -52,12 +52,11 @@ await step("whatif", async () => { const p = await page("whatif"); await p.goto(
   await p.evaluate(() => document.querySelector('#ev-type .chip[data-v="motorcade"]').click()); await p.click("#go"); await wait(6000); await shot(p, "11c-whatif-motorcade");
   log.push("motorcade: " + await p.$eval("#r-head", (e) => e.textContent));
   await p.evaluate(() => document.querySelector("#r-new")?.click()); await wait(800);
-  await p.evaluate(() => document.querySelector('[data-city="rain"]').click()); await wait(6000); await shot(p, "12-whatif-rain");
-  log.push("rain: " + await p.$eval("#r-head", (e) => e.textContent)); });
+  });
 await step("motorcade", async () => { const p = await page("mc"); await p.goto(SITE + "whatif.html", { waitUntil: "networkidle2", timeout: 90000 }); await wait(8000);
   await p.evaluate(() => document.querySelector('.mode[data-m="mc"]').click()); await wait(800);
   await p.evaluate(() => document.querySelector('[data-p="airport-a"]').click()); await wait(2500);
-  await p.mouse.click(195, 200); await wait(1500);
+  await p.evaluate(() => document.querySelector('[data-p="centre-b"]').click()); await wait(2500);
   log.push("mc points: " + await p.$eval("#mc-a", (e) => e.textContent) + " -> " + await p.$eval("#mc-b", (e) => e.textContent));
   await p.evaluate(() => document.querySelector('#mc-hour .chip[data-v="7"]')?.click()); await wait(300);
   await shot(p, "16-mc-setup");
