@@ -24,7 +24,7 @@
   // ------------------------------------------------------------ map
   const map = new maplibregl.Map({
     container: "map", style: "https://tiles.openfreemap.org/styles/dark", center: [41.698, 27.52], zoom: 12.4,
-    attributionControl: { compact: true, customAttribution: "Traffic © TomTom · © OpenStreetMap" },
+    attributionControl: { compact: true, customAttribution: "© TomTom · © OpenStreetMap" },
   });
   const flowUrl = () => `https://api.tomtom.com/traffic/map/4/tile/flow/relative0-dark/{z}/{x}/{y}.png?key=${KEY}&tileSize=256`;
   function addLive() {
@@ -33,7 +33,7 @@
     map.addSource("live", { type: "raster", tiles: [flowUrl()], tileSize: 512 });
     map.addLayer({ id: "live", type: "raster", source: "live", paint: { "raster-opacity": 1, "raster-saturation": 0.15, "raster-contrast": 0.15 } }, map.getLayer("chg") ? "chg" : undefined);
     const d = new Date();
-    $("wi-clock").textContent = `زحمة حائل الآن من TomTom · ${d.toLocaleTimeString("ar-SA", { hour: "numeric", minute: "2-digit" })}`;
+    $("wi-clock").textContent = `زحمة حائل الآن · ${d.toLocaleTimeString("ar-SA", { hour: "numeric", minute: "2-digit" })}`;
   }
   const empty = { type: "FeatureCollection", features: [] };
   map.on("load", () => {
@@ -340,7 +340,7 @@
       $("r-live").textContent = KEY ? "محسوبة على الزحمة المعتادة لهذه الساعة. اختر «الآن» عشان تنحسب على زحمة حائل الحية." : "";
       $("r-live").className = "livebar"; $("r-live").hidden = !KEY; return;
     }
-    $("r-live").textContent = "يقرأ الزحمة الحية حول الحدث من TomTom…"; $("r-live").className = "livebar wait"; $("r-live").hidden = false;
+    $("r-live").textContent = "يقرأ الزحمة الحية حول الحدث…"; $("r-live").className = "livebar wait"; $("r-live").hidden = false;
     const lf = await liveFactors(livePoints(r));
     if (!lf.read) { $("r-live").textContent = "تعذّرت قراءة الزحمة الحية الآن، فالنتيجة على الزحمة المعتادة لهذه الساعة."; $("r-live").className = "livebar"; return; }
     liveInfo = lf; phase = "live"; busy = true;
@@ -358,7 +358,7 @@
       else {
         render(d.res, false);
         const { read, slow } = liveInfo;
-        $("r-live").textContent = `محسوبة على زحمة حائل الحية الآن: قرأنا ${ar(read)} ${read > 10 ? "مقطعاً" : read > 2 ? "مقاطع" : "مقطع"} من TomTom حول الحدث، ${slow ? `${ar(slow)} منها فيها تباطؤ الحين` : "وكلها سالكة الحين"}.`;
+        $("r-live").textContent = `محسوبة على زحمة حائل الحية الآن: قرأنا ${ar(read)} ${read > 10 ? "مقطعاً" : read > 2 ? "مقاطع" : "مقطع"} حول الحدث، ${slow ? `${ar(slow)} منها فيها تباطؤ الحين` : "وكلها سالكة الحين"}.`;
         $("r-live").className = "livebar on"; $("r-live").hidden = false;
       }
     }

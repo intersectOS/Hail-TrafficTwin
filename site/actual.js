@@ -79,7 +79,7 @@
     $("road").hidden = false;
     $("road").innerHTML = `<h3>${c.name}</h3>
       <p class="what">مقطع طوله ${ar(c.length_m / 1000, 1)} كم. الساعة ${clock(hour)}: ${word(r)}${r ? `، أبطأ من الطريق الفاضي بـ ${ar((r - 1) * 100)}٪` : ""}.</p>
-      <div class="pair"><div><small>الزمن المعتاد الساعة ${clock(hour)} (TomTom)</small><b>${v.tomtom_s ? mins(v.tomtom_s) : "·"}</b></div>
+      <div class="pair"><div><small>الزمن المعتاد الساعة ${clock(hour)} (الفعلي)</small><b>${v.tomtom_s ? mins(v.tomtom_s) : "·"}</b></div>
       <div><small>والطريق فاضي</small><b>${v.free_s ? mins(v.free_s) : "·"}</b></div></div>
       ${v.model_s ? `<p class="what">في النموذج: ${mins(v.model_s)} (${v.model_s > v.tomtom_s ? "أبطأ" : "أسرع"} من الواقع بـ ${ar(Math.abs(v.model_s / v.tomtom_s - 1) * 100)}٪).</p>` : ""}
       <div class="bars" aria-label="الزمن المعتاد على مدار اليوم">${bars}</div><div class="bars-axis"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>`;
@@ -113,7 +113,7 @@
   const flowUrl = () => `https://api.tomtom.com/traffic/map/4/tile/flow/relative0-dark/{z}/{x}/{y}.png?key=${KEY}&tileSize=256`;
   function stamp() {
     const d = new Date();
-    $("live-when").textContent = `من TomTom مباشرة. آخر تحديث الساعة ${d.toLocaleTimeString("ar-SA", { hour: "numeric", minute: "2-digit" })}، ويتحدّث كل دقيقتين.`;
+    $("live-when").textContent = `مباشرة. آخر تحديث الساعة ${d.toLocaleTimeString("ar-SA", { hour: "numeric", minute: "2-digit" })}، ويتحدّث كل دقيقتين.`;
   }
   function startLive() {
     document.querySelector(".stage").classList.add("is-live");
@@ -122,7 +122,7 @@
     if (!liveMap) {
       liveMap = new maplibregl.Map({
         container: "live", style: "https://tiles.openfreemap.org/styles/dark", center: [41.705, 27.53], zoom: 11.6,
-        attributionControl: { compact: true, customAttribution: "Traffic © TomTom" },
+        attributionControl: { compact: true, customAttribution: "© TomTom" },
       });
       liveMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
       liveMap.on("load", () => {
