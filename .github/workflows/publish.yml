@@ -69,7 +69,7 @@ jobs:
           scripts/hail/build_site.sh _site "${{ github.repository }}" > publog/build.log 2>&1 || (tail -60 publog/build.log; exit 1)
       - name: Keep the simulation data (artifacts expire)
         run: |
-          if ls runs/*/meta.json >/dev/null 2>&1; then
+          if test -f _site/data/whatif/graph.json; then
             # fresh runs: save what the site needs to the site-data branch for later publishes
             mkdir -p /tmp/sd && cp -r _site/data /tmp/sd/ && mkdir -p /tmp/sd/viewer && cp -r _site/viewer/api /tmp/sd/viewer/
             cd /tmp/sd && git init -q -b site-data && git config user.name "Sulaiman O. Alkhateeb" && git config user.email "sulaiman@intersect.com.sa"
