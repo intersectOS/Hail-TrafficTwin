@@ -7,7 +7,11 @@
       maplibregl.setRTLTextPlugin("https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.min.js", true);
   } catch { /* already set */ }
   // first label layer, so traffic and result layers can be drawn underneath the street names
-  window.hailFirstLabel = (map) => ((map.getStyle().layers || []).find((l) => l.type === "symbol") || {}).id;
+  window.hailFirstLabel = (map) => {
+    const ls = map.getStyle().layers || [];
+    let last = -1; ls.forEach((l, i) => { if (l.type === "line" || l.type === "fill") last = i; });
+    return (ls.slice(last + 1).find((l) => l.type === "symbol") || {}).id;
+  };
   // street names above every overlay (traffic, results), points stay readable underneath
   window.hailLabelsOnTop = (map) => { for (const l of map.getStyle().layers || []) if (l.type === "symbol" && l.source !== "mcj") try { map.moveLayer(l.id); } catch { /* fine */ } };
   window.hailArabicLabels = (map) => {

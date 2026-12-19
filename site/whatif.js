@@ -38,7 +38,7 @@
   const empty = { type: "FeatureCollection", features: [] };
   window.hailArabicLabels && hailArabicLabels(map);
   map.on("load", () => {
-    addLive(); pad();
+    pad();
     setInterval(addLive, 120000);
     for (const id of ["sel", "chg", "cut", "q", "dots", "mc", "mcj"]) map.addSource(id, { type: "geojson", data: empty });
     map.addLayer({ id: "mc-alt", type: "line", source: "mc", filter: ["==", ["get", "k"], "alt"], layout: { "line-cap": "round" }, paint: { "line-color": "#9aa3a6", "line-width": 4, "line-opacity": 0.7, "line-dasharray": [1.5, 1.2] } });
@@ -54,6 +54,7 @@
       "circle-radius": ["interpolate", ["linear"], ["get", "m"], 40, 5, 400, 9, 1500, 13], "circle-stroke-color": "#111", "circle-stroke-width": 1.5 } });
     map.addLayer({ id: "mcj", type: "circle", source: "mcj", paint: { "circle-color": "#f2c14e", "circle-radius": 6, "circle-stroke-color": "#3a1d00", "circle-stroke-width": 2 } });
     map.addLayer({ id: "dots", type: "circle", source: "dots", paint: { "circle-color": "#ffb347", "circle-radius": 3.2, "circle-stroke-color": "#3a1d00", "circle-stroke-width": 0.8 } });
+    addLive();
     window.hailLabelsOnTop && hailLabelsOnTop(map);
   });
 
