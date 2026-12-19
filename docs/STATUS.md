@@ -846,3 +846,9 @@ OBHUR_BRIDGE: done
 - Engine: affected vehicles rerouted from the last edge before the event that can still reach their destination (5 successive-average iterations, BPR + point queue); delay compared with the same model's no-event best path; assumptions A-wif-001..003.
 - Measured on the busiest King Abdulaziz Rd segment, 07:00, 30 min closure: 2,052 vehicles affected, +12.9 min each, 530 veh-h; one lane closed: +0.4 min; heavy rain: +4.0 min per vehicle city-wide. Runtime 0.3–0.9 s (Node, city graph).
 - Synthetic demand, uncalibrated; a screening estimate, not a SUMO run.
+
+## Site review and fixes (2026-12-19)
+- The pinned simulate artifact (run 39204951013) expired, so a publish produced a site without city data. The site's data now lives on the `site-data` branch: publish restores it when no city runs are available and refreshes it when they are.
+- `review` workflow: after every publish, a mobile walk-through of the live site (screenshots + console/network errors) is pushed to the `review` branch.
+- What-if page: main-street shortcuts, map centred above the sheet, result framed on the strongest changes, Arabic minute agreement, queue labels by nearest junction, rain shows only major roads that slow down; live TomTom lines drawn thicker.
+- Font: Tajawal everywhere (Tahoma fallback). Homepage: three-tools section; held-back scenarios (widening, cordon, ambulance advisor, evacuation) marked as in preparation instead of listed as available.
