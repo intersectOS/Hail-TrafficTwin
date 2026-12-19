@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# (TomTom key rotated 2026-12-19; injected from the TOMTOM_KEY secret, encrypted with SITE_PASSWORD)
 # Assemble the Hail project page and the static viewer into one directory for GitHub Pages.
 #   scripts/hail/build_site.sh <out_dir> <owner/repo>
 # Needs: runs/ ingested (python -m api.ingest --all), web/node_modules, web/public/data/edges.geojson.
