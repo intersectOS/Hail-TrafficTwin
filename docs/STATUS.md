@@ -852,3 +852,9 @@ OBHUR_BRIDGE: done
 - `review` workflow: after every publish, a mobile walk-through of the live site (screenshots + console/network errors) is pushed to the `review` branch.
 - What-if page: main-street shortcuts, map centred above the sheet, result framed on the strongest changes, Arabic minute agreement, queue labels by nearest junction, rain shows only major roads that slow down; live TomTom lines drawn thicker.
 - Font: Tajawal everywhere (Tahoma fallback). Homepage: three-tools section; held-back scenarios (widening, cordon, ambulance advisor, evacuation) marked as in preparation instead of listed as available.
+
+## Motorcade planner, multi-point closures, rain and floods, password (2026-12-19)
+- «لو صار الآن» has three modes: street events (several closure points at once, recomputed on live TomTom speeds around the event at the current hour), motorcade plan (up to 3 candidate routes, rolling closure by ~1.5 km stages vs full-route closure, junction close/open schedule), rain and floods (Open-Meteo current weather and 24 h forecast, rain by intensity, Wadi Al-Adiri crossings closed).
+- Measured (review run, 07:00 weekday, airport to central King Abdulaziz Rd, 70 km/h, 3 min lead): rolling closure 130 veh-h vs 272 veh-h for the full-route closure (52 % less); plan in about 15 s in the browser.
+- Password gate: SITE_PASSWORD secret encrypts the TomTom key in live-config.js (PBKDF2 310k + AES-GCM); pages load only after it decrypts. TomTom key rotated 2026-12-19 after a GitGuardian alert (the old key had been in the public gh-pages branch); new key restricted to intersectos.github.io.
+- Open-Meteo times out from GitHub runners; it loads in a normal browser.
