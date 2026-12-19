@@ -137,9 +137,15 @@
 
   // ------------------------------------------------------------ state and steps
   const state = { edges: [], type: "closure", dir: "one", hour: hailHour(), dur: 30, lngLat: null };
-  const show = (id) => { for (const s of ["s-pick", "s-event", "s-result"]) $(s).hidden = s !== id; $("sheet").classList.remove("min"); $("sheet").scrollTop = 0; requestAnimationFrame(pad); };
+  const show = (id) => { for (const s of ["s-pick", "s-event", "s-result"]) $(s).hidden = s !== id; $("sheet").classList.remove("min"); $("sheet").scrollTop = 0; pad(); };
   // keep the map's centre above the sheet on phones
-  const pad = () => { if (window.innerWidth < 900) map.setPadding({ top: 70, bottom: Math.min($("sheet").offsetHeight, window.innerHeight * 0.62), left: 0, right: 0 }); };
+  // setPadding stops a running camera move, so it is only called when the value really changes
+  let padB = -1;
+  const pad = () => {
+    if (window.innerWidth >= 900) return;
+    const b = Math.round(Math.min($("sheet").offsetHeight, window.innerHeight * 0.62) / 40) * 40;
+    if (b !== padB) { padB = b; map.setPadding({ top: 70, bottom: b, left: 0, right: 0 }); }
+  };
   window.addEventListener("resize", pad);
   document.querySelector(".grab").addEventListener("click", () => setTimeout(pad, 50));
   // tap the handle to fold the sheet down and see more of the map
@@ -193,8 +199,8 @@
       const e = await busiest(Number(b.dataset.n));
       if (e < 0) return;
       const ll = { lng: G.mid[2 * e], lat: G.mid[2 * e + 1] };
-      map.flyTo({ center: [ll.lng, ll.lat], zoom: 15, duration: 900 });
       pickEdges(e, ll);
+      map.flyTo({ center: [ll.lng, ll.lat], zoom: 15, duration: 900 });
     }));
   }
 
@@ -254,7 +260,7 @@
       feats.push(line(e, { c: up ? (mag > 0.5 ? "#ff3b2f" : "#ff7a45") : "#3d8fd6", w: 2.5 + 5 * mag }));
     }
     if (r.type === "rain") {
-      for (let e = 0; e < G.n; e++) if (G.cls[e] <= 4 && r.ratio[e] > 1.25) feats.push(line(e, { c: r.ratio[e] > 1.6 ? "#ff3b2f" : r.ratio[e] > 1.4 ? "#ff7a45" : "#f2c14e", w: r.ratio[e] > 1.6 ? 5 : 3.5 }));
+      for (let e = 0; e < G.n; e++) if (G.cls[e] <= 4 && r.ratio[e] > 1.2) feats.push(line(e, { c: r.ratio[e] > 1.6 ? "#ff3b2f" : r.ratio[e] > 1.4 ? "#ff7a45" : "#f2c14e", w: r.ratio[e] > 1.6 ? 5 : 3.5 }));
     }
     map.getSource("chg").setData({ type: "FeatureCollection", features: feats });
     const cut = r.type === "closure" || r.type === "motorcade" || r.type === "lane" || r.type === "works" ? selectedEdges() : [];
