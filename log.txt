@@ -1,0 +1,46 @@
+gate visible: true
+OK gate
+index overflow: 390 vs 390
+OK index
+try text: الرئيسية جرّب بنفسك --:-- 0 سيارة في الشارع 0 واقفة تمشي بطيئة واقفة اختر التجربة حادث في شارع الملك خالد حادث يغلق شارع الملك خالد عشرين دقيقة في ذروة الصباح. حادث على طريق الملك فيصل حادث يغلق طريق الملك فيصل عشرين دقيقة في ذروة الصباح. حادث في شارع الأمير مقرن حادث يغلق شارع الأمير مقرن عشرين دقيقة في ذروة الصباح. حادث في شارع الإمام محمد بن سعود حادث يغلق الشارع عشرين دقيقة في ذروة الصباح. حادث على طريق الملك عبدالعزيز شمالاً حادث يغلق الطريق باتجاه الشمال عشرين دقيقة في ذروة الصباح. سيل وادي الأديرع الوادي يجري ويغلق معبري شارع جرير وطريق الملك فيصل. موكب رسمي موكب من ست سيارات على طريق ا
+OK try
+actual live button: true
+OK actual
+whatif status: جاهز.
+probe [195.0000000015066,337]
+picked: طريق الملك عبدالعزيز | false الآن على هذا الشارع: ٧٣ كم/س، والمعتاد وهو فاضي ٧٣ كم/س (سالك).
+[whatif] failed: https://api.tomtom.com/traffic/map/4/tile/flow/relative0-dark/14/10089/6890.png?key=K&tileSize=256 net::ERR_ABORTED
+result: ٢٬٣٧٦ سيارة كانت بتمر من هنا خلال نص ساعة. كلها تتحول لطرق بديلة، وتتأخر السيارة المتأثرة أقل من دقيقة في المتوسط، ويتكوّن طابور طوله حوالي ٣٨٠ متر عند تقاطع شارع الظهران.
+kpi: · | · | · | · | ٢٬٣٧٦ | ٠٫٨ | ١١٩ | ٣٨٠ متر
+sent: وصلت للجنة وتنتظر اعتماد الإمارة. افتح شاشة غرفة العمليات
+presets: طريق الملك عبدالعزيز | طريق الملك فيصل | شارع الملك خالد | شارع الأمير مقرن | طريق الملك فهد | شارع الإمام محمد بن سعود
+preset picked: طريق الملك فيصل بن عبدالعزيز
+motorcade: ٥٠٠ سيارة كانت بتمر من هنا خلال نص ساعة. كلها تتحول لطرق بديلة، وتتأخر السيارة المتأثرة أقل من دقيقة في المتوسط، ويتكوّن طابور طوله حوالي ٨٧٠ متر عند طريق الملك عبدالعزيز.
+OK whatif
+mc points: مطار حائل -> وسط حائل، طريق الملك عبدالعزيز
+plan: أفضل مسار عبر شارع الأمير عبدالعزيز بن مساعد ثم طريق الملك عبدالعزيز ثم شارع الأمير مقرن بن عبدالعزيز: ٨٫٨ كم في ٧٫٥ دقيقة. الإغلاق المتتابع مع الموكب يكلّف الناس ٦٥ ساعة تأخير، مقابل ٦٥ ساعة لو انغلق المسار كله من البداية للنهاية. | status 
+sched rows: 3
+wx: الآن في حائل: صحو، ٨°ما فيه أمطار متوقعة خلال ٢٤ ساعة.المصدر: Open-Meteo، يتحدّث كل ساعة.
+flood: الوادي يجري: أُغلقت ٢٣ معبراً أرضياً على شارع الأمير مقرن وشارع جرير وطريق الملك فيصل وغيرها، والجسور مفتوحة. ٢٬٠٤٠ سيارة كانت بتعبر الوادي خلال ساعة، تتأخر الوحدة ١١ دقيقة في المتوسط وهي تدوّر على جسر، وأطول طابور حوالي ١٬٥٥٠ متر عند طريق الملك عبدالعزيز.
+OK motorcade
+points: طريق الملك عبدالعزيز شيلشارع الملك خالد (الحالية)
+multi: حادث يغلق الطريق: نقطتين | ٣٬١٥٢ سيارة كانت بتمر من هالنقاط خلال نص ساعة. كلها تتحول لطرق بديلة، وتتأخر السيارة المتأثرة ٢٫٧ دقيقة في المتوسط، ويتكوّن طابور طوله حوالي ٧٦٠ متر عند أقرب تقاطع.
+OK multi
+pitch overflow: 0111111110100
+OK pitch
+OK pitch-desktop
+ops plans: 2
+ops banner: خطط سير معتمدة الآن: موكب: من مطار حائل إلى وسط حائل، طريق الملك عبدالعزيز
+OK ops
+[viewer] HTTP 404: https://intersectos.github.io/favicon.ico
+[viewer] console.error: Failed to load resource: the server responded with a status of 404 ()
+[viewer] HTTP 404: https://intersectos.github.io/favicon.ico
+[viewer] console.error: Failed to load resource: the server responded with a status of 404 ()
+[viewer] HTTP 404: https://intersectos.github.io/Hail-TrafficTwin/viewer/api/runs/baseline-weekday-f0.25-s1-e81b97f0-76573219-d30875/recommendations.json
+[viewer] console.error: Failed to load resource: the server responded with a status of 404 ()
+[viewer] HTTP 404: https://intersectos.github.io/Hail-TrafficTwin/viewer/api/runs/baseline-weekday-f0.25-s1-e81b97f0-76573219-d30875/scenario-report.json
+[viewer] console.error: Failed to load resource: the server responded with a status of 404 ()
+[viewer] HTTP 404: https://intersectos.github.io/Hail-TrafficTwin/viewer/api/runs/baseline-weekday-f0.25-s1-e81b97f0-76573219-d30875/policy-report.json
+[viewer] console.error: Failed to load resource: the server responded with a status of 404 ()
+OK viewer
+OK desktop
