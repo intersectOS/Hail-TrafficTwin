@@ -31,7 +31,7 @@
     if (!KEY) { $("live-dot").classList.add("off"); $("live-dot").textContent = "بدون بث"; return; }
     if (map.getLayer("live")) { map.removeLayer("live"); map.removeSource("live"); }
     map.addSource("live", { type: "raster", tiles: [flowUrl()], tileSize: 512 });
-    map.addLayer({ id: "live", type: "raster", source: "live", paint: { "raster-opacity": 1, "raster-saturation": 0.15, "raster-contrast": 0.15 } }, map.getLayer("chg") ? "chg" : undefined);
+    map.addLayer({ id: "live", type: "raster", source: "live", paint: { "raster-opacity": 1, "raster-saturation": 0.15, "raster-contrast": 0.15 } }, map.getLayer("chg") ? "chg" : (window.hailFirstLabel && hailFirstLabel(map)));
     const d = new Date();
     $("wi-clock").textContent = `زحمة حائل الآن · ${d.toLocaleTimeString("ar-SA", { hour: "numeric", minute: "2-digit" })}`;
   }
@@ -54,6 +54,7 @@
       "circle-radius": ["interpolate", ["linear"], ["get", "m"], 40, 5, 400, 9, 1500, 13], "circle-stroke-color": "#111", "circle-stroke-width": 1.5 } });
     map.addLayer({ id: "mcj", type: "circle", source: "mcj", paint: { "circle-color": "#f2c14e", "circle-radius": 6, "circle-stroke-color": "#3a1d00", "circle-stroke-width": 2 } });
     map.addLayer({ id: "dots", type: "circle", source: "dots", paint: { "circle-color": "#ffb347", "circle-radius": 3.2, "circle-stroke-color": "#3a1d00", "circle-stroke-width": 0.8 } });
+    window.hailLabelsOnTop && hailLabelsOnTop(map);
   });
 
   // ------------------------------------------------------------ graph (geometry, names, lookup)
