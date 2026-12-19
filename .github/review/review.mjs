@@ -79,6 +79,12 @@ await step("multi", async () => { const p = await page("multi"); await p.goto(SI
   log.push("points: " + await p.$eval("#ev-points", (e) => e.textContent));
   await p.evaluate(() => document.querySelector("#go").click()); await wait(9000); await shot(p, "21-multi");
   log.push("multi: " + await p.$eval("#r-title", (e) => e.textContent) + " | " + await p.$eval("#r-head", (e) => e.textContent)); });
+await step("pitch", async () => { const p = await page("pitch"); await p.goto(SITE + "pitch.html", { waitUntil: "networkidle2", timeout: 60000 }); await wait(2500);
+  for (let i = 0; i < 11; i++) { await shot(p, `30-pitch-${String(i + 1).padStart(2, "0")}`); await p.keyboard.press("ArrowLeft"); await wait(1500); }
+  log.push("pitch overflow: " + await p.evaluate(() => [...document.querySelectorAll(".slide")].map((s) => s.scrollHeight > s.clientHeight ? 1 : 0).join(""))); });
+await step("pitch-desktop", async () => { const p = await page("pitchd"); await p.setViewport({ width: 1440, height: 900 }); await p.goto(SITE + "pitch.html#6", { waitUntil: "networkidle2", timeout: 60000 }); await wait(2500); await shot(p, "31-pitch-desk-6");
+  await p.evaluate(() => document.querySelector('[data-mc="full"]').click()); await wait(1500); await shot(p, "32-pitch-desk-6-full");
+  await p.goto(SITE + "pitch.html#4", { waitUntil: "networkidle2" }); await wait(2000); await shot(p, "33-pitch-desk-4"); await p.goto(SITE + "pitch.html#1", { waitUntil: "networkidle2" }); await wait(2500); await shot(p, "34-pitch-desk-1"); });
 await step("viewer", async () => { const p = await page("viewer"); await p.goto(SITE + "viewer/", { waitUntil: "networkidle2", timeout: 90000 }); await wait(8000); await shot(p, "13-viewer"); });
 await step("desktop", async () => { const p = await page("desk"); await p.setViewport({ width: 1440, height: 900 }); await p.goto(SITE + "whatif.html", { waitUntil: "networkidle2", timeout: 90000 }); await wait(8000); await shot(p, "14-whatif-desktop");
   await p.goto(SITE, { waitUntil: "networkidle2" }); await wait(2000); await shot(p, "15-index-desktop"); });

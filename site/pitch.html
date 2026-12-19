@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>التوأم الرقمي لمرور حائل · العرض</title>
+  <meta name="author" content="SULAIMAN O. ALKHATEEB" />
+  <meta name="description" content="عرض تقديمي للتوأم الرقمي لمرور حائل، مقدم إلى إمارة منطقة حائل" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23172227%27/%3E%3Cpath d=%27M6 24 L14 14 L20 18 L26 8%27 stroke=%27%23c4553a%27 stroke-width=%273.5%27 fill=%27none%27 stroke-linecap=%27round%27/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --night: #172227; --night-2: #1f2e34; --ink: #1e2b2f; --ink-2: #4a5759; --paper: #f2f3ef; --basalt: #e3e6e1;
+      --granite: #8a3a2c; --granite-2: #c4553a; --mud: #b89b72; --fast: #3fa36b; --slow: #e2a93b; --jam: #c8483a; --violet: #a06bff;
+      --line: #c9cdc5; --mist: #cfd8d2; --on-night: #eef1ec;
+      --f: "Tajawal", Tahoma, system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--night); color: var(--on-night); font-family: var(--f); overflow: hidden; }
+    body { -webkit-font-smoothing: antialiased; }
+    #bg { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0.55; }
+    .deck { position: fixed; inset: 0; display: flex; transition: transform 0.6s cubic-bezier(.65,.05,.25,1); will-change: transform; }
+    .slide { flex: none; width: 100vw; height: 100dvh; overflow-y: auto; padding: clamp(70px, 9vh, 110px) clamp(16px, 7vw, 120px) 110px; display: flex; flex-direction: column; justify-content: center; }
+    .slide.light { background: var(--basalt); color: var(--ink); }
+    .slide.dark { background: rgba(23, 34, 39, 0.82); }
+    .slide.clear { background: linear-gradient(90deg, rgba(23,34,39,.92) 0%, rgba(23,34,39,.55) 70%, rgba(23,34,39,.25)); }
+    .in { max-width: 1180px; width: 100%; margin: 0 auto; }
+    .kick { display: inline-block; font-weight: 700; font-size: 0.95rem; letter-spacing: 0; color: var(--slow); margin-bottom: 0.9rem; }
+    .light .kick { color: var(--granite); }
+    h1 { font: 800 clamp(2.6rem, 7.5vw, 6rem)/1.25 var(--f); margin: 0 0 1rem; padding-block: 0.1em; }
+    h2 { font: 800 clamp(1.9rem, 4.6vw, 3.4rem)/1.35 var(--f); margin: 0 0 1.2rem; padding-block: 0.08em; }
+    h3 { font: 700 clamp(1.15rem, 2vw, 1.45rem)/1.45 var(--f); margin: 0 0 0.4rem; }
+    p { font-size: clamp(1.05rem, 1.7vw, 1.3rem); line-height: 1.8; margin: 0 0 0.9rem; }
+    .lead { font-size: clamp(1.2rem, 2.2vw, 1.65rem); line-height: 1.75; color: var(--mist); max-width: 34em; }
+    .light .lead { color: var(--ink-2); }
+    .muted { color: var(--mist); } .light .muted { color: var(--ink-2); }
+    .small { font-size: 0.9rem; }
+    .grid { display: grid; gap: clamp(12px, 2vw, 22px); }
+    .g2 { grid-template-columns: repeat(2, 1fr); } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
+    .card { background: var(--paper); color: var(--ink); border-radius: 16px; padding: clamp(16px, 2.2vw, 26px); border: 1.5px solid var(--line); }
+    .dark .card, .clear .card { background: rgba(242, 243, 239, 0.06); color: var(--on-night); border-color: rgba(238, 241, 236, 0.14); }
+    .card p { font-size: clamp(0.98rem, 1.4vw, 1.12rem); margin: 0; color: inherit; opacity: 0.88; }
+    .card .ico { font-size: 1.9rem; line-height: 1; margin-bottom: 0.7rem; display: block; }
+    .stat b { display: block; font: 800 clamp(2.1rem, 4.6vw, 3.6rem)/1.2 var(--f); color: var(--slow); font-variant-numeric: tabular-nums; }
+    .light .stat b { color: var(--granite); }
+    .stat span { font-size: clamp(0.95rem, 1.4vw, 1.1rem); color: var(--mist); }
+    .light .stat span { color: var(--ink-2); }
+    .btn { display: inline-flex; align-items: center; gap: 0.6rem; font: 800 clamp(1.05rem, 1.8vw, 1.3rem)/1.3 var(--f); padding: 1rem 1.8rem; border-radius: 999px; text-decoration: none; cursor: pointer; border: 0; }
+    .btn.primary { background: var(--granite-2); color: #fff; box-shadow: 0 10px 30px rgba(196, 85, 58, 0.35); }
+    .btn.primary:hover { background: #d4613f; }
+    .btn.ghost { background: transparent; color: var(--on-night); border: 1.5px solid rgba(238,241,236,.4); }
+    .row { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; }
+    /* compare table */
+    .vs { width: 100%; border-collapse: separate; border-spacing: 0; font-size: clamp(0.95rem, 1.5vw, 1.15rem); background: var(--paper); border-radius: 16px; overflow: hidden; border: 1.5px solid var(--line); }
+    .vs th, .vs td { padding: 0.85rem 1rem; text-align: start; vertical-align: top; border-bottom: 1px solid var(--line); line-height: 1.6; }
+    .vs thead th { background: var(--ink); color: var(--paper); font-weight: 700; }
+    .vs thead th.us { background: var(--granite); }
+    .vs td:first-child { font-weight: 700; color: var(--ink-2); width: 22%; }
+    .vs td.us { background: #fbf2ee; font-weight: 600; }
+    .vs tr:last-child td { border-bottom: 0; }
+    /* flow diagram */
+    .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 12px; align-items: stretch; }
+    .flow .arrow { align-self: center; font-size: 2rem; color: var(--slow); }
+    /* tools */
+    .tool { position: relative; overflow: hidden; }
+    .tool .tag { position: absolute; top: 14px; left: 14px; background: var(--granite-2); color: #fff; font-size: 0.78rem; font-weight: 700; border-radius: 999px; padding: 0.2rem 0.7rem; }
+    /* bars */
+    .bars { display: grid; gap: 14px; }
+    .bar { display: grid; grid-template-columns: minmax(8.5rem, 15rem) 1fr auto; gap: 14px; align-items: center; font-size: clamp(0.95rem, 1.5vw, 1.12rem); }
+    .bar .track { height: 18px; background: rgba(30, 43, 47, 0.1); border-radius: 9px; overflow: hidden; position: relative; }
+    .dark .bar .track, .clear .bar .track { background: rgba(238, 241, 236, 0.1); }
+    .bar .fill { position: absolute; inset-block: 0; inset-inline-start: 0; width: 0; border-radius: 9px; background: var(--fast); transition: width 1.2s cubic-bezier(.2,.7,.2,1); }
+    .bar .fill.up { background: var(--jam); }
+    .bar b { font-variant-numeric: tabular-nums; min-width: 4.5rem; text-align: end; }
+    /* motorcade compare */
+    .seg { display: inline-flex; background: rgba(238,241,236,.08); border-radius: 999px; padding: 4px; gap: 4px; margin-bottom: 1.2rem; }
+    .seg button { border: 0; background: none; color: var(--mist); font: 700 1rem/1.3 var(--f); padding: 0.65rem 1.2rem; border-radius: 999px; cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--on-night); color: var(--ink); }
+    .mc-big { font: 800 clamp(3rem, 8vw, 6rem)/1.15 var(--f); font-variant-numeric: tabular-nums; color: var(--slow); transition: color .4s; }
+    .mc-big.bad { color: var(--jam); }
+    .route { width: 100%; height: auto; max-height: 46vh; }
+    /* steps */
+    .steps { counter-reset: s; display: grid; gap: 12px; }
+    .steps li { list-style: none; counter-increment: s; display: grid; grid-template-columns: 2.6rem 1fr; gap: 14px; align-items: start; }
+    .steps li::before { content: counter(s, arabic-indic); width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--granite); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 1.1rem; }
+    .steps { padding: 0; margin: 0; }
+    .status-ok { color: var(--fast); font-weight: 700; } .status-wip { color: var(--slow); font-weight: 700; }
+    .light .status-wip { color: #a8731b; }
+    /* chrome */
+    .top { position: fixed; top: 0; inset-inline: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: max(12px, env(safe-area-inset-top)) clamp(16px, 4vw, 40px) 10px; pointer-events: none; }
+    .brand { font-weight: 800; font-size: 1rem; color: var(--on-night); opacity: .9; pointer-events: auto; text-decoration: none; }
+    .brand.on-light { color: var(--ink); }
+    .open { pointer-events: auto; font: 700 0.92rem/1.3 var(--f); color: #fff; background: var(--granite-2); padding: 0.55rem 1rem; border-radius: 999px; text-decoration: none; }
+    .nav { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); inset-inline: 0; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 14px; }
+    .nav button.arr { width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(23,34,39,.75); color: #fff; font-size: 1.3rem; cursor: pointer; backdrop-filter: blur(6px); }
+    .nav button.arr:disabled { opacity: .3; cursor: default; }
+    .dots { display: flex; gap: 7px; background: rgba(23,34,39,.75); padding: 10px 14px; border-radius: 999px; backdrop-filter: blur(6px); }
+    .dots button { width: 9px; height: 9px; border-radius: 50%; border: 0; padding: 0; background: rgba(238,241,236,.35); cursor: pointer; transition: width .3s, background .3s; }
+    .dots button[aria-current="true"] { width: 26px; border-radius: 5px; background: var(--slow); }
+    .count { position: fixed; bottom: max(24px, env(safe-area-inset-bottom)); inset-inline-end: clamp(16px, 4vw, 40px); z-index: 5; font-size: 0.9rem; color: var(--mist); font-variant-numeric: tabular-nums; }
+    .credit { font-size: 0.85rem; color: var(--mist); margin-top: 2rem; line-height: 1.7; }
+    .credit.en { direction: ltr; text-align: right; }
+    .light .credit { color: var(--ink-2); }
+    :focus-visible { outline: 3px solid var(--slow); outline-offset: 3px; }
+    /* reveal */
+    .rv { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
+    .slide.on .rv { opacity: 1; transform: none; }
+    .slide.on .rv:nth-child(2) { transition-delay: .08s; } .slide.on .rv:nth-child(3) { transition-delay: .16s; } .slide.on .rv:nth-child(4) { transition-delay: .24s; } .slide.on .rv:nth-child(5) { transition-delay: .32s; }
+    @media (max-width: 860px) {
+      .g3, .g4 { grid-template-columns: 1fr 1fr; } .g2 { grid-template-columns: 1fr; }
+      .flow { grid-template-columns: 1fr; } .flow .arrow { transform: rotate(-90deg); justify-self: center; }
+      .vs td:first-child { width: auto; }
+      .bar { grid-template-columns: 1fr auto; } .bar .track { grid-column: 1 / -1; grid-row: 2; }
+      .count { display: none; }
+      .slide { justify-content: flex-start; }
+    }
+    @media (max-width: 520px) { .g3, .g4 { grid-template-columns: 1fr; } .vs th, .vs td { padding: 0.65rem 0.6rem; } }
+    @media (prefers-reduced-motion: reduce) { .deck, .rv, .bar .fill { transition: none; } }
+    /* password gate (gate.js) */
+    html.gated body > *:not(.gate) { visibility: hidden; }
+    .gate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: var(--night); color: var(--on-night); font-family: var(--f); }
+    .gate-box { width: min(100%, 22rem); text-align: center; }
+    .gate-box h1 { font: 800 2.2rem/1.35 var(--f); margin: 0 0 .8rem; }
+    .gate-box p { color: var(--mist); margin: 0 0 1rem; font-size: 1rem; }
+    .gate-box input { width: 100%; font: 500 1.1rem var(--f); padding: .85rem 1rem; border-radius: 12px; border: 1.5px solid #55626a; background: #22313a; color: #fff; text-align: center; }
+    .gate-box button { width: 100%; margin-top: .8rem; padding: .9rem; border: 0; border-radius: 999px; background: var(--granite-2); color: #fff; font: 700 1.1rem/1.3 var(--f); cursor: pointer; }
+    .gate-err { color: #ffb3a7 !important; font-weight: 600; }
+    .gate-credit { font-size: .75rem; margin-top: 2.5rem !important; opacity: .7; }
+  </style>
+</head>
+<body>
+  <canvas id="bg" aria-hidden="true"></canvas>
+
+  <header class="top">
+    <a class="brand" id="brand" href="./">التوأم الرقمي لمرور حائل</a>
+    <a class="open" href="whatif.html">افتح المنصة</a>
+  </header>
+
+  <main class="deck" id="deck">
+
+    <!-- 1 cover -->
+    <section class="slide clear" aria-label="الغلاف">
+      <div class="in">
+        <span class="kick rv">مقدم إلى إمارة منطقة حائل</span>
+        <h1 class="rv">التوأم الرقمي<br />لمرور حائل</h1>
+        <p class="lead rv">نسخة رقمية حيّة من شوارع حائل، نجرّب فيها القرار قبل ما ينفّذ على الشارع: إغلاق، موكب، فعالية، مطر، أو سيل في وادي الأديرع.</p>
+        <div class="row rv" style="margin-top:1.4rem">
+          <a class="btn primary" href="whatif.html">جرّب المنصة الآن ←</a>
+          <button class="btn ghost" type="button" data-go="1">ابدأ العرض</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 the question -->
+    <section class="slide light" aria-label="السؤال">
+      <div class="in">
+        <span class="kick rv">التحدي</span>
+        <h2 class="rv">كل يوم قرار مروري،<br />وأثره ما يبان إلا بعد ما يصير</h2>
+        <div class="grid g3 rv">
+          <div class="card"><span class="ico">🚔</span><h3>موكب رسمي</h3><p>أي التقاطعات نقفل؟ ومتى نفتحها؟ وكم سيارة بتنحبس؟</p></div>
+          <div class="card"><span class="ico">🚧</span><h3>إغلاق أو حفريات</h3><p>وين بتروح السيارات؟ وأي شارع بديل بيختنق؟</p></div>
+          <div class="card"><span class="ico">🌧</span><h3>مطر وسيول</h3><p>إذا جرى الأديرع وانقفلت معابره، كم تتأخر المدينة؟ ووين الطوابير؟</p></div>
+        </div>
+        <p class="lead rv" style="margin-top:1.4rem">اليوم هالأسئلة تنجاوب بالخبرة والتقدير. التوأم الرقمي يجاوبها بالأرقام، وعلى الخريطة، قبل التنفيذ.</p>
+      </div>
+    </section>
+
+    <!-- 3 what it is -->
+    <section class="slide dark" aria-label="ما هو">
+      <div class="in">
+        <span class="kick rv">وش هو التوأم الرقمي؟</span>
+        <h2 class="rv">ثلاث طبقات تشتغل مع بعض</h2>
+        <div class="flow rv">
+          <div class="card"><span class="ico">🗺</span><h3>شبكة طرق حائل كاملة</h3><p>كل شارع بمساراته وسرعته وإشاراته، مبنية من خرائط OpenStreetMap المفتوحة.</p></div>
+          <div class="arrow" aria-hidden="true">←</div>
+          <div class="card"><span class="ico">🚗</span><h3>سكان حائل يتحركون</h3><p>محاكاة لتنقّل ٤٤٨ ألف نسمة طوال اليوم: دوام ومدارس ومشاوير، على محرك SUMO العالمي المستخدم في مدن أوروبا وآسيا.</p></div>
+          <div class="arrow" aria-hidden="true">←</div>
+          <div class="card"><span class="ico">📡</span><h3>بيانات حيّة</h3><p>زحمة الشوارع الحالية من TomTom كل دقيقتين، وطقس حائل وتوقعاته من Open-Meteo.</p></div>
+        </div>
+        <div class="grid g4 rv" style="margin-top:1.6rem">
+          <div class="stat"><b data-count="47360">٠</b><span>مقطع طريق</span></div>
+          <div class="stat"><b data-count="209">٠</b><span>إشارة مرور</span></div>
+          <div class="stat"><b data-count="85">٠</b><span>حي</span></div>
+          <div class="stat"><b data-count="448623">٠</b><span>نسمة (تعداد ٢٠٢٢)</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 vs google -->
+    <section class="slide light" aria-label="الفرق عن قوقل ماب">
+      <div class="in">
+        <span class="kick rv">السؤال المتوقع</span>
+        <h2 class="rv">وش الفرق بينه وبين قوقل ماب؟</h2>
+        <table class="vs rv">
+          <thead><tr><th></th><th>قوقل ماب</th><th class="us">التوأم الرقمي لحائل</th></tr></thead>
+          <tbody>
+            <tr><td>السؤال اللي يجاوبه</td><td>كيف الزحمة الحين؟</td><td class="us">وش يصير لو سوّينا كذا؟</td></tr>
+            <tr><td>قبل القرار</td><td>ما يقدر يجرّب قرار ما صار</td><td class="us">يجرّب الإغلاق أو الموكب ويقيس أثره قبل التنفيذ</td></tr>
+            <tr><td>المواكب</td><td>لا يوجد</td><td class="us">يقترح المسار وجدول إغلاق وفتح لكل تقاطع</td></tr>
+            <tr><td>السيول</td><td>يعرض الطريق المقفول بعد ما ينقفل</td><td class="us">يتوقع أثر إغلاق معابر الأديرع على المدينة كلها</td></tr>
+            <tr><td>البيانات</td><td>ملك قوقل</td><td class="us">ملك الجهة، وتتطور ببياناتها</td></tr>
+          </tbody>
+        </table>
+        <p class="muted rv" style="margin-top:1rem">قوقل يعطيك صورة اللحظة. التوأم يعطيك المختبر اللي تجرّب فيه قبل ما تقرر.</p>
+      </div>
+    </section>
+
+    <!-- 5 tools -->
+    <section class="slide dark" aria-label="الأدوات">
+      <div class="in">
+        <span class="kick rv">المنصة</span>
+        <h2 class="rv">اضغط على الشارع، وخلال ثانية تشوف الأثر</h2>
+        <div class="grid g3 rv">
+          <div class="card tool"><span class="tag">الأهم</span><span class="ico">📍</span><h3>لو صار الآن</h3><p>تختار أي شارع، أو أكثر من شارع، وتقول: حادث أو إغلاق أو حفريات. تحدد الساعة والمدة، ويطلع لك وين تتحول السيارات وكم يزيد التأخير ووين تتكوّن الطوابير، محسوبة على زحمة حائل الحية.</p></div>
+          <div class="card tool"><span class="ico">🚔</span><h3>خطة موكب</h3><p>من وين إلى وين وبأي ساعة. يقارن بين أكثر من مسار، ويقترح الأقل أثراً على الناس، ويعطيك جدول: أغلق هذا التقاطع الساعة كذا وافتحه الساعة كذا.</p></div>
+          <div class="card tool"><span class="ico">🌧</span><h3>مطر وسيول</h3><p>يقرأ طقس حائل وتوقعه، وتطبّق المطر بشدته بضغطة. وسيل وادي الأديرع يقفل المعابر الأرضية وتشوف وين تتجه السيارات للجسور.</p></div>
+        </div>
+        <div class="grid g2 rv" style="margin-top:14px">
+          <div class="card"><h3>الزحمة الفعلية</h3><p>زحمة كل طريق رئيسي الآن، والمعتادة لأي ساعة من اليوم.</p></div>
+          <div class="card"><h3>سيناريوهات المدينة</h3><p>قرارات على مستوى حائل: تدريج دوام المدارس، العمل عن بعد، خط حافلات، جريان الوادي.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 motorcade example (interactive) -->
+    <section class="slide dark" aria-label="مثال الموكب">
+      <div class="in grid g2" style="align-items:center">
+        <div>
+          <span class="kick rv">مثال حي من المنصة</span>
+          <h2 class="rv">موكب من مطار حائل إلى وسط المدينة، الساعة ٧ الصباح</h2>
+          <div class="seg rv" role="group" aria-label="طريقة الإغلاق">
+            <button type="button" aria-pressed="true" data-mc="roll">إغلاق متتابع مع الموكب</button>
+            <button type="button" aria-pressed="false" data-mc="full">إغلاق المسار كله</button>
+          </div>
+          <div class="rv"><div class="mc-big" id="mc-big">١٣٠</div><p class="muted" id="mc-txt">ساعة تأخير على الناس. كل مرحلة من المسار تُقفل قبل وصول الموكب بثلاث دقائق وتُفتح بعد مروره بدقيقة.</p></div>
+          <p class="rv"><b style="color:var(--slow)">النتيجة:</b> الإغلاق المتتابع أقل بـ <b>٥٢٪</b>، والمنصة تطلع جدول الإغلاق والفتح لكل تقاطع على المسار.</p>
+        </div>
+        <svg class="route rv" viewBox="0 0 400 420" aria-label="رسم توضيحي لمسار الموكب">
+          <defs><filter id="glow"><feGaussianBlur stdDeviation="3" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
+          <g stroke="rgba(238,241,236,.18)" stroke-width="3" fill="none" stroke-linecap="round">
+            <path d="M40 80 H360" /><path d="M30 170 H370" /><path d="M50 260 H350" /><path d="M120 30 V400" /><path d="M290 40 V390" /><path d="M60 340 L340 120" />
+          </g>
+          <path id="mc-route" d="M210 395 C205 340 190 310 200 270 S215 200 205 160 S200 90 215 50" stroke="#a06bff" stroke-width="8" fill="none" stroke-linecap="round" filter="url(#glow)" />
+          <g id="mc-jams" fill="none" stroke-linecap="round" stroke-width="6">
+            <path class="jam" d="M120 170 H195" stroke="#c8483a" /><path class="jam" d="M215 170 H290" stroke="#c8483a" />
+            <path class="jam" d="M120 260 H195" stroke="#e2a93b" /><path class="jam" d="M210 260 H290" stroke="#e2a93b" />
+            <path class="jam" d="M120 80 H200" stroke="#e2a93b" /><path class="jam" d="M220 80 H290" stroke="#c8483a" />
+          </g>
+          <g fill="#f2c14e" stroke="#3a1d00" stroke-width="2"><circle cx="203" cy="80" r="7" /><circle cx="205" cy="170" r="7" /><circle cx="202" cy="260" r="7" /></g>
+          <circle id="mc-car" r="9" fill="#fff" stroke="#a06bff" stroke-width="3" />
+          <text x="222" y="408" fill="#cfd8d2" font-size="16" font-family="Tajawal">المطار</text>
+          <text x="228" y="46" fill="#cfd8d2" font-size="16" font-family="Tajawal">وسط حائل</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 7 city decisions (bars) -->
+    <section class="slide light" aria-label="قرارات المدينة">
+      <div class="in">
+        <span class="kick rv">قرارات على مستوى حائل</span>
+        <h2 class="rv">نفس الأداة تقيس السياسات، مو بس الحوادث</h2>
+        <div class="bars rv" id="bars">
+          <div class="bar"><span>تدريج دوام المدارس ساعة</span><div class="track"><div class="fill" data-w="52.6"></div></div><b>−٥٢٫٦٪</b></div>
+          <div class="bar"><span class="muted small">تأخير ذروة الصباح</span><div class="track"><div class="fill" data-w="28.7"></div></div><b>−٢٨٫٧٪</b></div>
+          <div class="bar"><span>العمل عن بعد ٣٠٪</span><div class="track"><div class="fill" data-w="15.3"></div></div><b>−١٥٫٣٪</b></div>
+          <div class="bar"><span>خط حافلات على طريق الملك عبدالعزيز</span><div class="track"><div class="fill" data-w="2.2"></div></div><b>−٢٫٢٪</b></div>
+          <div class="bar"><span>مطر غزير على وسط حائل</span><div class="track"><div class="fill up" data-w="23"></div></div><b>+٢٣٪</b></div>
+          <div class="bar"><span>سيل الأديرع في وسط المدينة</span><div class="track"><div class="fill up" data-w="16"></div></div><b>+١٦٪</b></div>
+          <div class="bar"><span>موكب على طريق الملك عبدالعزيز</span><div class="track"><div class="fill up" data-w="12"></div></div><b>+١٢٪</b></div>
+        </div>
+        <p class="muted small rv" style="margin-top:1.2rem">التغيّر في متوسط تأخير الرحلة مقارنة بيوم عادي. الأخضر يقلّل الزحمة، والأحمر يزيدها. طلب مروري مُركّب، قيد المعايرة.</p>
+      </div>
+    </section>
+
+    <!-- 8 benefits -->
+    <section class="slide dark" aria-label="الفوائد">
+      <div class="in">
+        <span class="kick rv">وش تستفيد الإمارة؟</span>
+        <h2 class="rv">قرار أسرع، وأوضح، وبأرقام</h2>
+        <div class="grid g3 rv">
+          <div class="card"><span class="ico">⏱</span><h3>قبل التنفيذ</h3><p>نعرف أثر الإغلاق أو الموكب قبل ما يصير، ونختار البديل الأقل ضرراً على الناس.</p></div>
+          <div class="card"><span class="ico">🤝</span><h3>لغة مشتركة</h3><p>المرور والأمانة والدفاع المدني والجهة المنظمة يشوفون نفس الخريطة ونفس الأرقام.</p></div>
+          <div class="card"><span class="ico">🎪</span><h3>الفعاليات الكبرى</h3><p>تخطيط دخول وخروج الجمهور في الفعاليات الكبرى مثل رالي حائل ومواسم حائل.</p></div>
+          <div class="card"><span class="ico">🌊</span><h3>جاهزية الأمطار</h3><p>إذا جاء توقع مطر، نعرف مسبقاً أي معابر الوادي تنقفل ووين نوجّه الدوريات.</p></div>
+          <div class="card"><span class="ico">📢</span><h3>إبلاغ الناس</h3><p>نعلن الطرق البديلة قبل الإغلاق، بخريطة واضحة يفهمها الجميع.</p></div>
+          <div class="card"><span class="ico">🏗</span><h3>المشاريع</h3><p>قبل توسعة طريق أو تغيير إشارة، نقيس الفائدة الفعلية على المدينة.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9 where we are -->
+    <section class="slide light" aria-label="الوضع الحالي">
+      <div class="in grid g2" style="align-items:start">
+        <div>
+          <span class="kick rv">بصراحة: وين وصلنا؟</span>
+          <h2 class="rv">المنصة تشتغل اليوم، ودقتها ترتفع بالبيانات</h2>
+          <p class="rv"><span class="status-ok">● جاهز:</span> شبكة حائل كاملة، المحاكاة اليومية، لو صار الآن، خطة الموكب، المطر والسيول، الزحمة الحية.</p>
+          <p class="rv"><span class="status-wip">● قيد المعايرة:</span> الطلب المروري مُركّب من التعداد والخرائط، ويحتاج عدّادات حقيقية حتى تطابق أرقامه الشارع.</p>
+        </div>
+        <div class="card rv">
+          <h3>اللي يرفع الدقة</h3>
+          <ol class="steps" style="margin-top:0.8rem">
+            <li><span>أعداد السيارات من عدّادات المرور والكاميرات على الطرق الرئيسية.</span></li>
+            <li><span>توقيت الإشارات الفعلي من الأمانة.</span></li>
+            <li><span>أوقات دوام المدارس والجهات الكبرى.</span></li>
+            <li><span>سجل الحوادث والإغلاقات السابقة للمقارنة.</span></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10 next -->
+    <section class="slide dark" aria-label="الخطوات القادمة">
+      <div class="in">
+        <span class="kick rv">المقترح</span>
+        <h2 class="rv">تجربة تشغيلية لمدة ٣ أشهر</h2>
+        <div class="grid g3 rv">
+          <div class="card"><h3>الشهر الأول</h3><p>ربط بيانات العدّادات والإشارات، ومعايرة المحاكاة على طرق حائل الرئيسية.</p></div>
+          <div class="card"><h3>الشهر الثاني</h3><p>استخدام المنصة في المواكب والإغلاقات الفعلية، ومقارنة التوقع بما صار.</p></div>
+          <div class="card"><h3>الشهر الثالث</h3><p>شاشة في غرفة العمليات، وتدريب الفرق، وتقرير بالنتائج والوفر في وقت الناس.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11 close -->
+    <section class="slide clear" aria-label="الختام">
+      <div class="in">
+        <span class="kick rv">شوفها بنفسك</span>
+        <h2 class="rv" style="font-size:clamp(2.2rem,6vw,4.6rem)">جرّب القرار قبل ما تتخذه</h2>
+        <p class="lead rv">اضغط على أي شارع في حائل، واختر الحدث، وشوف الأثر.</p>
+        <div class="row rv" style="margin-top:1.4rem">
+          <a class="btn primary" href="whatif.html">افتح المنصة ←</a>
+          <a class="btn ghost" href="./">الصفحة الرئيسية</a>
+          <button class="btn ghost" type="button" data-go="0">من البداية</button>
+        </div>
+        <p class="credit rv">تم تطوير هذه المنصة بواسطة سليمان الخطيب 0559965929</p>
+        <p class="credit en rv">This platform has been developed by Sulaiman Alkhateeb 0559965929</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="nav" aria-label="التنقل بين الشرائح">
+    <button class="arr" type="button" id="next" aria-label="التالية">→</button>
+    <div class="dots" id="dots"></div>
+    <button class="arr" type="button" id="prev" aria-label="السابقة">←</button>
+  </nav>
+  <div class="count" id="count"></div>
+
+  <script src="live-config.js"></script>
+  <script src="gate.js"></script>
+  <script>
+  (() => {
+    "use strict";
+    const deck = document.getElementById("deck"), slides = [...deck.children], N = slides.length;
+    const ar = (v) => Number(v).toLocaleString("ar-SA");
+    let cur = 0;
+    // dots
+    const dots = document.getElementById("dots");
+    slides.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", `الشريحة ${ar(i + 1)}: ${s.getAttribute("aria-label")}`); b.onclick = () => go(i); dots.appendChild(b); });
+    function go(i) {
+      cur = Math.max(0, Math.min(N - 1, i));
+      deck.style.transform = `translateX(${cur * 100}vw)`; // RTL: slides flow right to left
+      slides.forEach((s, k) => s.classList.toggle("on", k === cur));
+      [...dots.children].forEach((d, k) => d.setAttribute("aria-current", String(k === cur)));
+      document.getElementById("prev").disabled = cur === 0;
+      document.getElementById("next").disabled = cur === N - 1;
+      document.getElementById("count").textContent = `${ar(cur + 1)} / ${ar(N)}`;
+      document.getElementById("brand").classList.toggle("on-light", slides[cur].classList.contains("light"));
+      try { history.replaceState(null, "", "#" + (cur + 1)); } catch { /* fine */ }
+      enter(slides[cur]);
+    }
+    document.getElementById("next").onclick = () => go(cur + 1);
+    document.getElementById("prev").onclick = () => go(cur - 1);
+    document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(Number(b.dataset.go))));
+    addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); go(cur + 1); }
+      if (e.key === "ArrowRight" || e.key === "PageUp") { e.preventDefault(); go(cur - 1); }
+      if (e.key === "Home") go(0); if (e.key === "End") go(N - 1);
+    });
+    let tx = null, ty = null;
+    addEventListener("touchstart", (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+    addEventListener("touchend", (e) => {
+      if (tx == null) return;
+      const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) go(cur + (dx > 0 ? 1 : -1)); // RTL: swipe right moves on
+      tx = null;
+    }, { passive: true });
+
+    // per-slide effects
+    const done = new Set();
+    function enter(s) {
+      s.querySelectorAll("[data-count]").forEach((el) => {
+        if (done.has(el)) return; done.add(el);
+        const to = Number(el.dataset.count), t0 = performance.now(), D = 1400;
+        const tick = (t) => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); el.textContent = ar(Math.round(to * e)); if (k < 1) requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+      });
+      s.querySelectorAll(".fill[data-w]").forEach((f) => { const max = 55; setTimeout(() => (f.style.width = Math.min(100, (Number(f.dataset.w) / max) * 100) + "%"), 250); });
+    }
+
+    // motorcade toggle and moving car
+    const big = document.getElementById("mc-big"), txt = document.getElementById("mc-txt"), jams = document.querySelectorAll("#mc-jams .jam");
+    const MC = {
+      roll: [130, "ساعة تأخير على الناس. كل مرحلة من المسار تُقفل قبل وصول الموكب بثلاث دقائق وتُفتح بعد مروره بدقيقة.", 0.35],
+      full: [272, "ساعة تأخير على الناس لو انقفل المسار كله من قبل انطلاق الموكب إلى ما يوصل.", 1],
+    };
+    let mode = "roll";
+    document.querySelectorAll("[data-mc]").forEach((b) => b.addEventListener("click", () => {
+      mode = b.dataset.mc;
+      document.querySelectorAll("[data-mc]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      const [v, t] = MC[mode], from = Number(big.dataset.v || 130), t0 = performance.now();
+      big.dataset.v = v; txt.textContent = t; big.classList.toggle("bad", mode === "full");
+      const tick = (tt) => { const k = Math.min(1, (tt - t0) / 700); big.textContent = ar(Math.round(from + (v - from) * k)); if (k < 1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }));
+    const route = document.getElementById("mc-route"), car = document.getElementById("mc-car"), L = route.getTotalLength();
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ys = [80, 170, 260];
+    function drive(t) {
+      const k = ((t / 9000) % 1), p = route.getPointAtLength(L * k);
+      car.setAttribute("cx", p.x); car.setAttribute("cy", p.y);
+      // a junction is closed from shortly before the car reaches it until just after (rolling); always in full mode
+      jams.forEach((j, i) => {
+        const y = ys[Math.floor(i / 2) === 0 ? 1 : Math.floor(i / 2) === 1 ? 2 : 0];
+        const near = p.y < y + 70 && p.y > y - 25;
+        j.style.opacity = mode === "full" ? 1 : near ? 1 : 0.12;
+      });
+      if (!reduce) requestAnimationFrame(drive);
+    }
+    if (!reduce) requestAnimationFrame(drive); else { car.setAttribute("cx", 205); car.setAttribute("cy", 220); }
+
+    // background: Hail's main roads with moving traffic
+    const cv = document.getElementById("bg"), cx = cv.getContext("2d");
+    let lines = [], cars = [], scale = 1, ox = 0, oy = 0;
+    function fit() {
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const s = Math.max(innerWidth, innerHeight) * 1.05; scale = s / 10000; ox = (innerWidth - s) / 2 - innerWidth * 0.12; oy = (innerHeight - s) / 2;
+    }
+    function paint() {
+      cx.clearRect(0, 0, innerWidth, innerHeight);
+      cx.lineCap = "round";
+      for (const Ln of lines) {
+        cx.strokeStyle = Ln.k <= 1 ? "rgba(238,241,236,.28)" : Ln.k === 2 ? "rgba(238,241,236,.2)" : "rgba(238,241,236,.1)";
+        cx.lineWidth = Ln.k <= 1 ? 2.2 : Ln.k === 2 ? 1.6 : 1;
+        cx.beginPath(); for (let i = 0; i < Ln.p.length; i += 2) { const x = ox + Ln.p[i] * scale, y = oy + Ln.p[i + 1] * scale; i ? cx.lineTo(x, y) : cx.moveTo(x, y); } cx.stroke();
+      }
+      for (const c of cars) {
+        const P = c.L.p, n = P.length / 2 - 1, f = c.t * n, i = Math.min(n - 1, Math.floor(f)), r = f - i;
+        const x = ox + (P[2 * i] + (P[2 * i + 2] - P[2 * i]) * r) * scale, y = oy + (P[2 * i + 1] + (P[2 * i + 3] - P[2 * i + 1]) * r) * scale;
+        cx.fillStyle = c.col; cx.beginPath(); cx.arc(x, y, 1.8, 0, 7); cx.fill();
+      }
+    }
+    function step() { for (const c of cars) { c.t += c.v * c.dir; if (c.t > 1 || c.t < 0) { c.dir *= -1; c.t = Math.max(0, Math.min(1, c.t)); } } paint(); if (!document.hidden) requestAnimationFrame(step); }
+    fetch("data/roads.json").then((r) => r.json()).then((d) => {
+      lines = d.lines.map((a) => ({ k: a[0], p: a.slice(1) })).filter((l) => l.p.length >= 4);
+      fit();
+      const big = lines.filter((l) => l.k <= 2);
+      const pal = ["#3fa36b", "#3fa36b", "#3fa36b", "#e2a93b", "#c8483a"];
+      cars = Array.from({ length: Math.min(420, big.length * 2) }, () => ({ L: big[Math.floor(Math.random() * big.length)], t: Math.random(), v: 0.0006 + Math.random() * 0.0012, dir: Math.random() < 0.5 ? 1 : -1, col: pal[Math.floor(Math.random() * pal.length)] }));
+      paint(); if (!reduce) requestAnimationFrame(step);
+    }).catch(() => {});
+    addEventListener("resize", () => { if (lines.length) { fit(); paint(); } go(cur); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && !reduce && cars.length) requestAnimationFrame(step); });
+
+    const h = parseInt(location.hash.slice(1), 10);
+    go(Number.isFinite(h) ? h - 1 : 0);
+  })();
+  </script>
+</body>
+</html>
